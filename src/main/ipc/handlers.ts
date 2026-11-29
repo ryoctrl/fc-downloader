@@ -214,12 +214,18 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       })
       .catch((err) => console.error('[download] run failed', err))
       .finally(() => {
-        // Record when this service was last synced (before signalling done, so
-        // a renderer re-fetch of settings sees the new value).
-        updateSettings({
-          lastSync: { ...getSettings().lastSync, [item.serviceId]: new Date().toISOString() }
-        })
         const win = getWindow()
+        if (lastProgress.notLoggedIn) {
+          // Nothing was synced: keep the last real sync time, and tell the UI
+          // the service is logged out so it shows that state.
+          if (win) emit(win, 'services:authChanged', { serviceId: item.serviceId, loggedIn: false })
+        } else {
+          // Record when this service was last synced (before signalling done,
+          // so a renderer re-fetch of settings sees the new value).
+          updateSettings({
+            lastSync: { ...getSettings().lastSync, [item.serviceId]: new Date().toISOString() }
+          })
+        }
         if (win) emit(win, 'download:done', lastProgress)
         processNext()
       })

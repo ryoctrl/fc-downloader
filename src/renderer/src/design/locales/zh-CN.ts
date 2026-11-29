@@ -100,6 +100,8 @@ export const ZH_CN: Dict = {
   paused: '已暂停',
   downloadIncomplete: '下载结束，部分内容未获取',
   rateLimitedHint: '部分帖子因站点请求频率限制而未能获取，请稍后重试。',
+  downloadNotLoggedIn: '登录已失效',
+  notLoggedInHint: '登录已过期，未能下载任何内容。请在服务页面重新登录后再试。',
   activityNow: '当前状态',
   activityCounting: '正在统计帖子数量',
   countCreator: '创作者',

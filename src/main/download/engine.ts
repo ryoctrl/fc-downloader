@@ -156,6 +156,18 @@ export class DownloadEngine {
     const service = getService(serviceId)
 
     try {
+      // An expired login makes every listing call fail, and those failures are
+      // tolerated per creator — so without this check the run "completes" having
+      // downloaded nothing. Stop and report it instead. (The UI only starts runs
+      // for services it saw logged in, but a session can expire after that.)
+      const loggedIn = await service.checkAuth(ctx).catch(() => false)
+      signal.throwIfAborted()
+      if (!loggedIn) {
+        ctx.log('warn', 'not logged in; nothing downloaded')
+        this.progress.notLoggedIn = true
+        return
+      }
+
       // Resolve display names for the ledger (best-effort; falls back to ids).
       const allCreators = await listCreatorsWithAdded(service, ctx).catch((err) => {
         ctx.log('warn', 'listCreators failed; creator names unavailable', err)

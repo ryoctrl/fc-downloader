@@ -139,8 +139,11 @@ export function ProgressScreen() {
   // A run that hit rate-limiting AND didn't reach every post finished
   // *incomplete* — don't paint it as a clean 100% "complete".
   const incomplete = done && p.rateLimited === true && hasTotal && p.postsCompleted < p.postsTotal
-  const pct = done ? (incomplete ? postPct : 100) : postPct
-  const headColor = incomplete ? 'var(--warn)' : done ? 'var(--ok)' : 'var(--accent)'
+  // The login had expired, so the run stopped before downloading anything.
+  const notLoggedIn = done && p.notLoggedIn === true
+  const pct = done ? (notLoggedIn ? 0 : incomplete ? postPct : 100) : postPct
+  const headColor =
+    incomplete || notLoggedIn ? 'var(--warn)' : done ? 'var(--ok)' : 'var(--accent)'
 
   // Live "what's happening now" line: counting / walking posts / downloading.
   const cur = !done ? p.current : undefined
@@ -216,7 +219,13 @@ export function ProgressScreen() {
                 gap: 10
               }}
             >
-              {done ? (incomplete ? L.downloadIncomplete : L.downloadComplete) : L.downloading}
+              {done
+                ? notLoggedIn
+                  ? L.downloadNotLoggedIn
+                  : incomplete
+                    ? L.downloadIncomplete
+                    : L.downloadComplete
+                : L.downloading}
               {!done && (
                 <span
                   className="fc-pulse"
@@ -226,6 +235,9 @@ export function ProgressScreen() {
             </div>
             {incomplete && (
               <div style={{ fontSize: 12, color: 'var(--warn)', marginTop: 3 }}>{L.rateLimitedHint}</div>
+            )}
+            {notLoggedIn && (
+              <div style={{ fontSize: 12, color: 'var(--warn)', marginTop: 3 }}>{L.notLoggedInHint}</div>
             )}
           </div>
           <div
