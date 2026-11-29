@@ -177,6 +177,10 @@ export interface DownloadProgress {
    *  Combined with postsCompleted < postsTotal, the UI flags an access-limited,
    *  possibly-incomplete run instead of a clean "complete". */
   rateLimited?: boolean
+  /** True when the run stopped before listing anything because the service no
+   *  longer accepts the session (e.g. an expired login). The UI reports it
+   *  instead of a "complete" run that silently downloaded nothing. */
+  notLoggedIn?: boolean
 }
 
 /** User-tunable settings for a download run. */
