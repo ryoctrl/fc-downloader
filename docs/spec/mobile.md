@@ -31,6 +31,11 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
   サービスごとに PC でのログイン状態（`services:checkAuth`）を出し、ログイン済みのサービスはクリエイター・ファイルの種類・
   取得済みのスキップ・「前回以降」を選んで `download:start` する（既定はデスクトップと同じ）。
 - 下のタブ: ライブラリ / お気に入り / ダウンロード / 接続。
+- 完了の通知（2026-11-30 の依頼者の判断: アプリを開いている間だけ）: アプリが前面にある間、5 秒ごとに
+  `GET /api/v1/download/snapshot` を取り、`doneCount` が増えたら、アプリ内の表示（タップでダウンロードのタブ）と
+  スマホの通知（`@tauri-apps/plugin-notification`）で知らせる。開いた時点で終わっていた実行と、利用者が止めた実行は知らせない。
+  通知の許可は、スマホからダウンロードを始めたときか、接続のタブで「ダウンロードが終わったら知らせる」をオンにしたときに求める。
+  アプリが裏にある間は iPhone が処理を止めるので知らせない（外部の通知サーバーは使わない）。
 - 見た目はデスクトップ版に合わせる（2026-11-30 の依頼者の判断）。デスクトップ版の部品（`design/primitives.tsx` の
   `Btn`・`Toggle`・`Seg`・`FilterChip`・`SectionLabel`・`CheckBox`・`ServiceMark`・`StatusBadge`・`Thumb`）と、設定カード・
   ダウンロード設定パネル・ライブラリのカード・左ナビの見た目を、スマホの幅に合わせて使う。OS の確認ダイアログは使わず、
@@ -70,4 +75,5 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 4. 合言葉をキーチェーンに保存するプラグインを選んで、`platform.ts` の保存先を差し替える。
 5. `tauri-plugin-barcode-scanner` を入れ、`Info.ios.plist` に `NSCameraUsageDescription`（例:「PC の QR を読み取るため」）を書く。
 6. `tauri-plugin-deep-link` を入れ、モバイルの設定で独自スキーム `fcdl` を登録する（`"mobile": [{ "scheme": ["fcdl"], "appLink": false }]`）。
-7. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。
+7. `tauri-plugin-notification` を入れる。アプリが前面にあるときに iOS が通知を表示するかを確かめる（表示されなくても、アプリ内の表示は出る）。
+8. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。

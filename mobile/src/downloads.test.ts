@@ -51,6 +51,8 @@ describe('progressView', () => {
     queue: { active: null, queued: [] },
     progress: null,
     done: null,
+    doneService: null,
+    doneCount: 0,
     updatedAt: null
   }
 

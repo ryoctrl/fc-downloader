@@ -4,7 +4,7 @@
  * No Node/Electron/DOM imports.
  */
 import type { IpcEvents } from './ipc'
-import type { DownloadProgress } from './types'
+import type { DownloadProgress, ServiceId } from './types'
 
 /** Persisted under `AppSettings.remoteAccess`. Absent = off. */
 export interface RemoteAccessSettings {
@@ -117,8 +117,13 @@ export interface DownloadSnapshot {
   queue: IpcEvents['download:queue']
   /** Progress of the running (or last) run. */
   progress: DownloadProgress | null
-  /** Final progress of the last finished run. */
+  /** Final progress of the last finished run (`canceled` when stopped). */
   done: DownloadProgress | null
+  /** The service of the last finished run. */
+  doneService: ServiceId | null
+  /** How many runs have finished since the PC app started: a change tells the
+   *  phone that another run finished (its "finished" notification). */
+  doneCount: number
   /** When any of the above last changed (ISO), null before the first event. */
   updatedAt: string | null
 }

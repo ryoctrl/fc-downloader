@@ -10,6 +10,8 @@ import { ConnectionScreen } from './screens/ConnectionScreen'
 import { DownloadsScreen } from './screens/DownloadsScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { PostScreen } from './screens/PostScreen'
+import { loadNotifyPref, requestNotifyPermission, saveNotifyPref } from './notify'
+import { DoneBanner, useDoneWatch } from './useDoneWatch'
 import { useLibrary } from './useLibrary'
 
 export type Tab = 'library' | 'favorites' | 'downloads' | 'connection'
@@ -100,6 +102,8 @@ export function Home({
   const [tab, setTab] = useState<Tab>('library')
   const [post, setPost] = useState<ViewPost | null>(null)
   const lib = useLibrary(client, L)
+  const [notify, setNotify] = useState(loadNotifyPref)
+  const done = useDoneWatch(client, L, notify)
   const favPosts = useMemo(
     () => (lib.posts ? lib.posts.filter((p) => lib.favs.has(p.key)) : null),
     [lib.posts, lib.favs]
@@ -152,14 +156,40 @@ export function Home({
         )}
         {/* Mounted while connected; it polls the PC only while visible. */}
         <div style={{ height: '100%', display: tab === 'downloads' ? 'block' : 'none' }}>
-          <DownloadsScreen L={L} client={client} visible={tab === 'downloads'} />
+          <DownloadsScreen
+            L={L}
+            client={client}
+            visible={tab === 'downloads'}
+            onStarted={() => {
+              // Ask for notification permission where it makes sense: right
+              // after starting a run the user may want to hear about.
+              if (notify) void requestNotifyPermission()
+            }}
+          />
         </div>
         {tab === 'connection' && (
           <ConnectionScreen
             L={L}
             baseUrl={client.connection.baseUrl}
             ping={ping}
+            notify={notify}
+            onNotifyChange={(on) => {
+              saveNotifyPref(on)
+              setNotify(on)
+            }}
             onDisconnect={onDisconnect}
+          />
+        )}
+        {done.notice && (
+          <DoneBanner
+            L={L}
+            notice={done.notice}
+            onOpen={() => {
+              done.dismiss()
+              setPost(null)
+              setTab('downloads')
+            }}
+            onClose={done.dismiss}
           />
         )}
       </div>

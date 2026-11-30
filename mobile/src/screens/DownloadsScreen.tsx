@@ -434,11 +434,14 @@ function ServiceOptions({
 export function DownloadsScreen({
   L,
   client,
-  visible
+  visible,
+  onStarted
 }: {
   L: Dict
   client: RemoteClient
   visible: boolean
+  /** A run was started from this phone (asks for notification permission). */
+  onStarted?: () => void
 }) {
   const [snapshot, setSnapshot] = useState<DownloadSnapshot | null>(null)
   const [services, setServices] = useState<ServiceDescriptor[]>([])
@@ -596,6 +599,7 @@ export function DownloadsScreen({
                       onStarted={() => {
                         setOpen(null)
                         void refresh()
+                        onStarted?.()
                       }}
                     />
                   )}

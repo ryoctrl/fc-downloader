@@ -338,6 +338,11 @@ export const LANG: Record<Lang, Dict> = {
     mStatFailed: '失敗',
     mLoggedOutHintShort: 'PC のアプリでログインしてください',
     mLastRun: '前回: {result}（完了 {completed} ・ 失敗 {failed}）',
+    mDoneBody: '{service}: 完了 {completed} ・ 失敗 {failed}',
+    mNotifyDone: 'ダウンロードが終わったら知らせる',
+    mNotifyDoneHint: 'このアプリを開いている間だけ、スマホの通知とアプリ内の表示で知らせます',
+    mNotifyDenied:
+      '通知が許可されていません。iPhone の「設定」→「通知」→「fc-downloader」で許可してください（アプリ内の表示は出ます）',
     mLoggedOutHint: 'PC のアプリでログインし直してから、もう一度実行してください',
     mServices: 'サービス',
     mChecking: '確認中…',
@@ -680,6 +685,11 @@ export const LANG: Record<Lang, Dict> = {
     mStatFailed: 'Failed',
     mLoggedOutHintShort: 'Log in with the app on the PC',
     mLastRun: 'Last run: {result} (done {completed} · failed {failed})',
+    mDoneBody: '{service}: done {completed} · failed {failed}',
+    mNotifyDone: 'Tell me when a download finishes',
+    mNotifyDoneHint: 'Only while this app is open: a phone notification and a banner in the app',
+    mNotifyDenied:
+      'Notifications are off for this app. Allow them in iPhone Settings → Notifications → fc-downloader (the in-app banner still shows)',
     mLoggedOutHint: 'Log in again in the app on the PC, then run it again',
     mServices: 'Services',
     mChecking: 'Checking…',
