@@ -29,6 +29,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"tailscale.com/client/local"
@@ -48,8 +49,11 @@ type statusMsg struct {
 	MagicDNS bool `json:"magicDNS"`
 	HTTPS    bool `json:"https"`
 	// Serving: the HTTPS listener on :443 is up.
-	Serving bool   `json:"serving"`
-	Error   string `json:"error,omitempty"`
+	Serving bool `json:"serving"`
+	// Owner is the Tailscale login that approved this device; only that
+	// account's devices are let through.
+	Owner string `json:"owner,omitempty"`
+	Error string `json:"error,omitempty"`
 }
 
 type loginKey struct{}
@@ -84,14 +88,28 @@ func newProxy(backend *url.URL) *httputil.ReverseProxy {
 	}
 }
 
+// allowed reports whether a caller's login may use the app: only the account
+// that owns (approved) this device, compared case-insensitively. An unknown
+// owner allows nobody.
+func allowed(owner, login string) bool {
+	return owner != "" && login != "" && strings.EqualFold(owner, login)
+}
+
 // handler resolves the caller's Tailscale identity and forwards the request.
-// Tagged devices (servers, not people) are refused, like `tailscale serve`.
-func handler(lc *local.Client, proxy http.Handler) http.Handler {
+// Tagged devices (servers, not people) are refused, like `tailscale serve`, and
+// so is every account other than this device's owner.
+func handler(lc *local.Client, owner func() string, proxy http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		who, err := lc.WhoIs(r.Context(), r.RemoteAddr)
 		if err != nil || who == nil || who.UserProfile == nil || who.Node == nil || who.Node.IsTagged() ||
 			who.UserProfile.LoginName == "" {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		if !allowed(owner(), who.UserProfile.LoginName) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":"account not allowed"}`))
 			return
 		}
 		ctx := context.WithValue(r.Context(), loginKey{}, who.UserProfile.LoginName)
@@ -156,6 +174,9 @@ func main() {
 
 	var serving sync.Map // "serving" -> bool
 	var listenErr sync.Map
+	var ownerLogin atomic.Value // string
+	ownerLogin.Store("")
+	owner := func() string { return ownerLogin.Load().(string) }
 
 	// Commands from the parent; EOF means it went away.
 	go func() {
@@ -194,7 +215,7 @@ func main() {
 			}
 			listenErr.Delete("err")
 			serving.Store("serving", true)
-			hs := &http.Server{Handler: handler(lc, proxy), ReadHeaderTimeout: 15 * time.Second}
+			hs := &http.Server{Handler: handler(lc, owner, proxy), ReadHeaderTimeout: 15 * time.Second}
 			go func() {
 				<-ctx.Done()
 				_ = hs.Close()
@@ -222,6 +243,13 @@ func main() {
 			if st.CurrentTailnet != nil {
 				m.MagicDNS = st.CurrentTailnet.MagicDNSEnabled
 			}
+			// The self user's profile is always included, even without peers.
+			if st.Self != nil {
+				if up, ok := st.User[st.Self.UserID]; ok {
+					m.Owner = up.LoginName
+				}
+			}
+			ownerLogin.Store(m.Owner)
 			m.HTTPS = len(st.CertDomains) > 0
 		}
 		_, m.Serving = serving.Load("serving")

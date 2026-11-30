@@ -130,3 +130,13 @@ describe('pairWithCode', () => {
     expect(await kind(500)).toBe('server')
   })
 })
+
+describe('another Tailscale account', () => {
+  it('is reported as accountNotAllowed for calls and pairing', async () => {
+    const f = fakeFetch(403, { error: 'account not allowed' })
+    await expect(new RemoteClient({ baseUrl: BASE, token: 't' }, f).ping()).rejects.toMatchObject({
+      kind: 'accountNotAllowed'
+    })
+    await expect(pairWithCode(BASE, 'X', f)).rejects.toMatchObject({ kind: 'accountNotAllowed' })
+  })
+})

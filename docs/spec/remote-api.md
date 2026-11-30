@@ -27,6 +27,7 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 |---|---|
 | `/api/v1/*` | `Authorization: Bearer <端末の合言葉>` と `Tailscale-User-Login` の両方。合言葉は登録済みで失効していないこと。利用者は端末の初回利用時の値に固定され、以後は一致が必要 |
 | `/media/*` | URL に入った署名が正しく期限内であること（`<img>` / `<video>` は Authorization を付けられないため）。加えて `Tailscale-User-Login` があること |
+| すべて（`/api/v1/pair` を含む） | `Tailscale-User-Login` が、アプリの Tailscale 端末を承認したアカウント（持ち主）と一致すること（大文字小文字は区別しない）。違えば 403 `{"error":"account not allowed"}`。補助プログラムも中継前に同じ判定をする。持ち主が分からないあいだ（端末が未接続で、要求はこの PC の中からしか来られない）は判定しない |
 
 失敗時は 401（`/media` の署名不正・期限切れは 403）。合言葉は PC に SHA-256 のハッシュだけを保存する
 （userData の `remote-devices.json`）。端末の登録と解除は PC の設定画面（「スマホから使う（Tailscale）」）

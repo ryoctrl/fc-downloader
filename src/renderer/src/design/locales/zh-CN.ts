@@ -284,6 +284,8 @@ export const ZH_CN: Dict = {
   tsDisconnectConfirm: '要退出 Tailscale 吗？再次使用需要在浏览器中批准',
   tsUnavailable: '找不到 Tailscale 辅助程序。请重新安装应用',
   tsError: '无法连接 Tailscale，正在自动重试',
+  tsOwner: '仅 {login} 的设备可以连接',
+  remoteDeviceOtherAccount: '账号与电脑不同，无法连接',
   mConnectTitle: '连接到电脑',
   mConnectDesc:
     '在电脑上的 fc-downloader 中打开「设置 → 从手机使用（Tailscale）」并点击「登记设备」，然后扫描显示的二维码。也可以用 iPhone 相机扫描',
@@ -293,6 +295,8 @@ export const ZH_CN: Dict = {
   mErrUnauthorized: '口令错误或此设备已取消登记。请在电脑上重新登记',
   mErrNetwork: '无法连接到电脑。请确认手机上的 Tailscale 已开启，并且电脑上的应用正在运行',
   mErrServer: '电脑端出现错误',
+  mErrAccount:
+    '此手机使用的 Tailscale 账号与电脑不同。请在手机的 Tailscale 中切换到在电脑上批准 fc-downloader 的账号',
   mScanQr: '扫描二维码',
   mScanUnavailable: '此环境无法使用相机，请在下方输入代码',
   mEnterCode: '输入代码',

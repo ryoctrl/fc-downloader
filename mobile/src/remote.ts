@@ -15,10 +15,20 @@ export interface Connection {
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
 
-/** unauthorized: wrong/unpaired token; badCode: a pairing code that is wrong,
+/** Error the PC returns to a Tailscale account other than its own (server.ts). */
+const ACCOUNT_NOT_ALLOWED = 'account not allowed'
+
+/** unauthorized: wrong/unpaired token; accountNotAllowed: this phone is on a
+ *  different Tailscale account than the PC's; badCode: a pairing code that is wrong,
  *  used or expired (or too many attempts); network: the PC is unreachable;
  *  badRequest: the app sent something the PC refused; server: anything else. */
-export type RemoteErrorKind = 'unauthorized' | 'badCode' | 'network' | 'badRequest' | 'server'
+export type RemoteErrorKind =
+  | 'unauthorized'
+  | 'accountNotAllowed'
+  | 'badCode'
+  | 'network'
+  | 'badRequest'
+  | 'server'
 
 export class RemoteError extends Error {
   constructor(
@@ -85,9 +95,15 @@ export class RemoteClient {
       /* not JSON (e.g. a proxy error page) */
     }
     if (!res.ok) {
-      const kind: RemoteErrorKind =
-        res.status === 401 ? 'unauthorized' : res.status === 400 ? 'badRequest' : 'server'
       const message = (body as { error?: unknown } | null)?.error
+      const kind: RemoteErrorKind =
+        message === ACCOUNT_NOT_ALLOWED
+          ? 'accountNotAllowed'
+          : res.status === 401
+            ? 'unauthorized'
+            : res.status === 400
+              ? 'badRequest'
+              : 'server'
       throw new RemoteError(
         kind,
         res.status,
@@ -141,11 +157,13 @@ export async function pairWithCode(
   const body = (await res.json().catch(() => null)) as Partial<PairResult> & { error?: string }
   if (!res.ok || !body || typeof body.token !== 'string') {
     const kind: RemoteErrorKind =
-      res.status === 403 || res.status === 429
-        ? 'badCode'
-        : res.status === 401
-          ? 'unauthorized'
-          : 'server'
+      body?.error === ACCOUNT_NOT_ALLOWED
+        ? 'accountNotAllowed'
+        : res.status === 403 || res.status === 429
+          ? 'badCode'
+          : res.status === 401
+            ? 'unauthorized'
+            : 'server'
     throw new RemoteError(kind, res.status, body?.error ?? res.statusText)
   }
   return { token: body.token, device: typeof body.device === 'string' ? body.device : '' }
