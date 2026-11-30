@@ -7,7 +7,7 @@ import { errorText } from './errors'
 import { clearConnection, getFetch, loadConnection, saveConnection } from './platform'
 import { RemoteClient, RemoteError } from './remote'
 import { ConnectScreen } from './screens/ConnectScreen'
-import { ConnectionScreen } from './screens/ConnectionScreen'
+import { Home } from './Home'
 import { BigButton, Message, Screen } from './ui'
 
 const ACCENT = '#2f6df0'
@@ -111,9 +111,9 @@ export function MobileApp() {
         )
       case 'ready':
         return (
-          <ConnectionScreen
+          <Home
             L={L}
-            baseUrl={state.client.connection.baseUrl}
+            client={state.client}
             ping={state.ping}
             onDisconnect={() => {
               clearConnection()

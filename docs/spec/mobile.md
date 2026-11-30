@@ -12,6 +12,15 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
   - 文言はデスクトップと同じ表（`design/i18n.ts`・`design/locales/zh-CN.ts`）に `m` で始まるキーで入れる。
 - iOS アプリの殻（Tauri 2、`mobile/src-tauri/`）は Mac で作る（下の「Mac で行うこと」）。まだ無い。
 
+## 画面
+
+- 接続（`ConnectScreen` / `ConnectionScreen`）: PC の URL と合言葉を入れて `ping` で確かめ、保存する。接続中の PC と登録名を表示し、解除できる。
+- ライブラリ（`LibraryScreen`）: `posts:list` を新しい順に 2 列で並べる。タイトル・クリエイター名で検索し、サービスとクリエイターで絞り込む。
+  表紙は PC の縮小版（`?w=360`）を読む。件数が多いときはスクロールに合わせて 40 件ずつ描く。
+- 投稿（`PostScreen`）: `posts:files` を種類で分け、画像は縮小版の一覧からタップで全画面（デスクトップと同じ `ImageLightbox`）、
+  動画と音声はその場で再生する（PC が Range 要求に応じるので途中から再生できる）。その他のファイルは名前と大きさだけ出す。
+- 下のタブ: ライブラリ / 接続（ダウンロード操作は次の段階で追加）。
+
 ## 通信
 
 - `mobile/src/remote.ts` の `RemoteClient` が PC の API を呼ぶ。毎回、端末の合言葉を `Authorization` に付ける。
