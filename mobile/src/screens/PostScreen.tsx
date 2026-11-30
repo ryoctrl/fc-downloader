@@ -1,25 +1,37 @@
 /* One post: images (tap for the full-screen viewer), videos, audio, other files. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ImageLightbox } from '@renderer/components/ImageLightbox'
 import { FC } from '@renderer/design/data'
+import { Icon } from '@renderer/design/icons'
 import type { ViewPost } from '@renderer/design/library'
+import { SectionLabel, ServiceMark, StatusBadge } from '@renderer/design/primitives'
 import type { Dict } from '@renderer/design/types'
 import type { LibraryFile } from '@shared/types'
 import { errorText } from '../errors'
 import { formatBytes, splitFiles, withWidth } from '../library'
 import type { RemoteClient } from '../remote'
-import { Message, Screen } from '../ui'
+import { Message, Panel, Screen } from '../ui'
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  label,
+  count,
+  children
+}: {
+  label: string
+  count: number
+  children: ReactNode
+}) {
   return (
     <section style={{ marginTop: 18 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)', marginBottom: 8 }}>
-        {title}
-      </div>
+      <SectionLabel>
+        {label} <span style={{ fontFamily: 'var(--mono)' }}>· {count}</span>
+      </SectionLabel>
       {children}
     </section>
   )
 }
+
+const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 export function PostScreen({
   L,
@@ -48,31 +60,26 @@ export function PostScreen({
   }, [client, post.dirPath, L])
 
   const media = useMemo(() => splitFiles(files ?? []), [files])
+  const svc = FC.serviceById(post.service)
 
   return (
-    <Screen
-      title={post.title}
-      left={
-        <button
-          onClick={onBack}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            color: 'var(--accent)',
-            fontSize: 15,
-            fontWeight: 600,
-            padding: 4
-          }}
-        >
-          ‹ {L.mBack}
-        </button>
-      }
-    >
-      <div style={{ padding: '14px 14px 24px' }}>
-        <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.4 }}>{post.title}</div>
-        <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 6 }}>
-          {FC.serviceById(post.service).name} · {post.creatorName} · {post.date}
-        </div>
+    <Screen title={post.title} sub={post.date.replace(/-/g, '/')} onBack={onBack}>
+      <div style={{ padding: '14px 14px 26px' }}>
+        <Panel>
+          <div style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.45 }}>{post.title}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <ServiceMark svc={svc} size={20} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--text-2)', ...ellipsis }}>
+                {post.creatorName}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--text-3)', fontFamily: 'var(--mono)' }}>
+                {svc.name} · {L.mFiles.replace('{count}', String(post.files))}
+              </div>
+            </div>
+            <StatusBadge status={post.status} L={L} />
+          </div>
+        </Panel>
 
         {error && (
           <div style={{ marginTop: 16 }}>
@@ -91,9 +98,9 @@ export function PostScreen({
         )}
 
         {media.images.length > 0 && (
-          <Section title={`${L.mImages} (${media.images.length})`}>
+          <Section label={L.images} count={media.images.length}>
             <div
-              style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}
             >
               {media.images.map((f, i) => (
                 <button
@@ -101,10 +108,11 @@ export function PostScreen({
                   onClick={() => setViewer(i)}
                   style={{
                     padding: 0,
-                    border: 'none',
+                    border: '1px solid var(--border)',
                     background: 'var(--surface-2)',
-                    borderRadius: 6,
-                    overflow: 'hidden'
+                    borderRadius: 8,
+                    overflow: 'hidden',
+                    cursor: 'pointer'
                   }}
                 >
                   <img
@@ -125,19 +133,38 @@ export function PostScreen({
         )}
 
         {media.videos.length > 0 && (
-          <Section title={`${L.mVideos} (${media.videos.length})`}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Section label={L.videos} count={media.videos.length}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {media.videos.map((f) => (
-                <div key={f.name}>
+                <div
+                  key={f.name}
+                  style={{
+                    border: '1px solid var(--border)',
+                    borderRadius: 10,
+                    overflow: 'hidden',
+                    background: 'var(--surface)'
+                  }}
+                >
                   <video
                     src={f.url}
                     controls
                     playsInline
                     preload="metadata"
-                    style={{ width: '100%', borderRadius: 8, background: 'black' }}
+                    style={{ display: 'block', width: '100%', background: '#000' }}
                   />
-                  <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 4 }}>
-                    {f.name}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '7px 10px',
+                      fontSize: 11.5,
+                      color: 'var(--text-3)'
+                    }}
+                  >
+                    <Icon name="play" size={12} />
+                    <span style={{ flex: 1, ...ellipsis }}>{f.name}</span>
+                    <span style={{ fontFamily: 'var(--mono)' }}>{formatBytes(f.sizeBytes)}</span>
                   </div>
                 </div>
               ))}
@@ -146,7 +173,7 @@ export function PostScreen({
         )}
 
         {media.audio.length > 0 && (
-          <Section title={`${L.mAudio} (${media.audio.length})`}>
+          <Section label={L.mAudio} count={media.audio.length}>
             {media.audio.map((f) => (
               <div key={f.name} style={{ marginBottom: 10 }}>
                 <div style={{ fontSize: 12.5, marginBottom: 4 }}>{f.name}</div>
@@ -157,32 +184,38 @@ export function PostScreen({
         )}
 
         {media.others.length > 0 && (
-          <Section title={`${L.mOtherFiles} (${media.others.length})`}>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8 }}>
+          <Section label={L.mOtherFiles} count={media.others.length}>
+            <Panel style={{ padding: '4px 14px' }}>
+              {media.others.map((f, i) => (
+                <div
+                  key={f.name}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 9,
+                    padding: '10px 0',
+                    borderTop: i === 0 ? 'none' : '1px solid var(--border)',
+                    fontSize: 13
+                  }}
+                >
+                  <Icon name="file" size={15} style={{ color: 'var(--text-3)' }} />
+                  <span style={{ flex: 1, minWidth: 0, ...ellipsis }}>{f.name}</span>
+                  <span
+                    style={{
+                      fontSize: 11.5,
+                      color: 'var(--text-3)',
+                      fontFamily: 'var(--mono)',
+                      flexShrink: 0
+                    }}
+                  >
+                    {formatBytes(f.sizeBytes)}
+                  </span>
+                </div>
+              ))}
+            </Panel>
+            <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 8 }}>
               {L.mOtherFilesHint}
             </div>
-            {media.others.map((f) => (
-              <div
-                key={f.name}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '8px 0',
-                  borderBottom: '1px solid var(--border)',
-                  fontSize: 13
-                }}
-              >
-                <span
-                  style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  {f.name}
-                </span>
-                <span style={{ color: 'var(--text-3)', flexShrink: 0 }}>
-                  {formatBytes(f.sizeBytes)}
-                </span>
-              </div>
-            ))}
           </Section>
         )}
       </div>

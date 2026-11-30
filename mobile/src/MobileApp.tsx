@@ -8,7 +8,8 @@ import { clearConnection, getFetch, loadConnection, saveConnection } from './pla
 import { RemoteClient, RemoteError } from './remote'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { Home } from './Home'
-import { BigButton, Message, Screen } from './ui'
+import { Btn } from '@renderer/design/primitives'
+import { EmptyState, Message, Panel, PrimaryButton, Screen } from './ui'
 
 const ACCENT = '#2f6df0'
 
@@ -100,12 +101,26 @@ export function MobileApp() {
       case 'offline':
         return (
           <Screen title="fc-downloader">
-            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <Message tone="error">{state.error}</Message>
-              <BigButton onClick={() => void check()}>{L.mRetry}</BigButton>
-              <BigButton variant="ghost" onClick={() => setState({ kind: 'connect' })}>
-                {L.mConnectTitle}
-              </BigButton>
+            <div style={{ padding: 14 }}>
+              <Panel>
+                <EmptyState icon="globe">
+                  <Message tone="error">{state.error}</Message>
+                </EmptyState>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <PrimaryButton icon="refresh" onClick={() => void check()}>
+                    {L.mRetry}
+                  </PrimaryButton>
+                  <Btn
+                    variant="ghost"
+                    size="lg"
+                    icon="link"
+                    style={{ width: '100%' }}
+                    onClick={() => setState({ kind: 'connect' })}
+                  >
+                    {L.mConnectTitle}
+                  </Btn>
+                </div>
+              </Panel>
             </div>
           </Screen>
         )

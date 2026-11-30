@@ -5,7 +5,18 @@ import type { RemotePing } from '@shared/remote'
 import { errorText } from '../errors'
 import { defaultBaseUrl, getFetch } from '../platform'
 import { normalizeBaseUrl, RemoteClient, type Connection } from '../remote'
-import { BigButton, Card, inputStyle, Message, Screen } from '../ui'
+import { fieldStyle, Message, Panel, PrimaryButton, Screen } from '../ui'
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label style={{ display: 'block', marginTop: 14 }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>
+        {label}
+      </div>
+      {children}
+    </label>
+  )
+}
 
 export function ConnectScreen({
   L,
@@ -44,14 +55,9 @@ export function ConnectScreen({
 
   return (
     <Screen title="fc-downloader">
-      <div style={{ padding: 16 }}>
-        <Card>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{L.mConnectTitle}</div>
-          <div style={{ fontSize: 13, color: 'var(--text-3)', lineHeight: 1.55, marginTop: 6 }}>
-            {L.mConnectDesc}
-          </div>
-          <label style={{ display: 'block', marginTop: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{L.mUrl}</div>
+      <div style={{ padding: 14 }}>
+        <Panel title={L.mConnectTitle} desc={L.mConnectDesc}>
+          <Field label={L.mUrl}>
             <input
               type="url"
               inputMode="url"
@@ -61,11 +67,10 @@ export function ConnectScreen({
               placeholder="https://fc-downloader.example.ts.net"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              style={inputStyle}
+              style={{ ...fieldStyle, fontFamily: 'var(--mono)', fontSize: 16 }}
             />
-          </label>
-          <label style={{ display: 'block', marginTop: 14 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{L.mToken}</div>
+          </Field>
+          <Field label={L.mToken}>
             <input
               type="password"
               autoCapitalize="off"
@@ -77,23 +82,24 @@ export function ConnectScreen({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !busy) void connect()
               }}
-              style={{ ...inputStyle, fontFamily: 'var(--mono)' }}
+              style={{ ...fieldStyle, fontFamily: 'var(--mono)' }}
             />
-          </label>
+          </Field>
           {error && (
             <div style={{ marginTop: 12 }}>
               <Message tone="error">{error}</Message>
             </div>
           )}
           <div style={{ marginTop: 16 }}>
-            <BigButton
+            <PrimaryButton
+              icon="link"
               onClick={() => void connect()}
               disabled={busy || !url.trim() || !token.trim()}
             >
               {busy ? L.mConnecting : L.mConnect}
-            </BigButton>
+            </PrimaryButton>
           </div>
-        </Card>
+        </Panel>
       </div>
     </Screen>
   )

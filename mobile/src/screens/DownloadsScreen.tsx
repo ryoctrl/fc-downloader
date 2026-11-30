@@ -1,5 +1,9 @@
-/* Start / stop downloads on the PC and watch their progress (polled). */
-import { useEffect, useState, type ReactNode } from 'react'
+/* Start / stop downloads on the PC and watch their progress (polled).
+ * The options mirror the desktop download panel (ServiceScreen). */
+import { useEffect, useState } from 'react'
+import { FC } from '@renderer/design/data'
+import { Icon } from '@renderer/design/icons'
+import { Btn, CheckBox, SectionLabel, Seg, ServiceMark, Toggle } from '@renderer/design/primitives'
 import type { Dict } from '@renderer/design/types'
 import type { DownloadSnapshot } from '@shared/remote'
 import type { Creator, ServiceDescriptor, ServiceId } from '@shared/types'
@@ -13,10 +17,11 @@ import {
 import { errorText } from '../errors'
 import { formatBytes } from '../library'
 import type { RemoteClient } from '../remote'
-import { BigButton, Card, Message, Screen } from '../ui'
+import { EmptyState, Message, Panel, PrimaryButton, Screen, useConfirm } from '../ui'
 
 const POLL_MS = 2000
 const PREFS_KEY = 'fc_mobile_download_prefs'
+const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const
 
 function loadPrefs(): MobileDownloadPrefs {
   try {
@@ -29,33 +34,17 @@ function loadPrefs(): MobileDownloadPrefs {
   }
 }
 
-function Check({
-  checked,
-  onChange,
-  children
-}: {
-  checked: boolean
-  onChange: (v: boolean) => void
-  children: ReactNode
-}) {
+function Stat({ color, label, value }: { color: string; label: string; value: number }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 38, fontSize: 14 }}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        style={{ width: 20, height: 20, accentColor: 'var(--accent)', flexShrink: 0 }}
-      />
-      <span
-        style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-      >
-        {children}
-      </span>
-    </label>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <span style={{ width: 6, height: 6, borderRadius: 99, background: color }} />
+      <span style={{ color: 'var(--text-3)' }}>{label}</span>
+      <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-2)' }}>{value}</span>
+    </span>
   )
 }
 
-function ProgressCard({
+function ProgressPanel({
   L,
   view,
   nameOf,
@@ -76,10 +65,10 @@ function ProgressCard({
           : L.downloadComplete
       : null
     return (
-      <Card>
-        <div style={{ fontSize: 14, fontWeight: 600 }}>{L.noActiveDownload}</div>
+      <Panel>
+        <EmptyState icon="download">{L.noActiveDownload}</EmptyState>
         {last && result && (
-          <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 6 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', marginTop: -8 }}>
             {L.mLastRun
               .replace('{result}', () => result)
               .replace('{completed}', String(last.completed))
@@ -87,95 +76,137 @@ function ProgressCard({
           </div>
         )}
         {last?.notLoggedIn && (
-          <div style={{ marginTop: 6 }}>
+          <div style={{ marginTop: 8, textAlign: 'center' }}>
             <Message tone="error">{L.mLoggedOutHint}</Message>
           </div>
         )}
-      </Card>
+      </Panel>
     )
   }
   const a = view.activity
-  const activity = a
-    ? [
-        a.phase === 'counting'
-          ? L.activityCounting
-          : a.phase === 'scanning'
-            ? L.activityScanning
-            : a.phase === 'waiting'
-              ? L.activityWaiting
-              : L.activityDownloading,
-        a.postTitle ?? a.creatorName
-      ]
-        .filter(Boolean)
-        .join(' · ')
+  const phase = a
+    ? a.phase === 'counting'
+      ? L.activityCounting
+      : a.phase === 'scanning'
+        ? L.activityScanning
+        : a.phase === 'waiting'
+          ? L.activityWaiting
+          : L.activityDownloading
     : null
+  const pct = view.ratio === null ? null : Math.round(view.ratio * 100)
   return (
-    <Card>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>
-        {L.mRunning.replace('{service}', () => (view.active ? nameOf(view.active) : ''))}
+    <Panel>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+        {view.active && <ServiceMark svc={FC.serviceById(view.active)} size={24} />}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, ...ellipsis }}>
+            {view.active ? nameOf(view.active) : ''}
+          </div>
+          <div style={{ fontSize: 11.5, color: 'var(--accent)', fontWeight: 600 }}>
+            {L.downloading}
+          </div>
+        </div>
+        {pct !== null && (
+          <span
+            style={{
+              fontFamily: 'var(--mono)',
+              fontSize: 15,
+              fontWeight: 600,
+              color: 'var(--text)'
+            }}
+          >
+            {pct}%
+          </span>
+        )}
       </div>
       <div
         style={{
           height: 6,
-          borderRadius: 3,
+          borderRadius: 99,
           background: 'var(--surface-2)',
-          marginTop: 10,
+          marginTop: 12,
           overflow: 'hidden'
         }}
       >
         <div
           style={{
             height: '100%',
-            width: view.ratio === null ? '30%' : `${Math.round(view.ratio * 100)}%`,
+            width: pct === null ? '30%' : `${pct}%`,
+            borderRadius: 99,
             background: 'var(--accent)',
-            opacity: view.ratio === null ? 0.5 : 1,
+            opacity: pct === null ? 0.5 : 1,
             transition: 'width .4s'
           }}
         />
       </div>
-      <div style={{ fontSize: 12.5, color: 'var(--text-2)', marginTop: 8 }}>
-        {view.postsTotal > 0
-          ? L.mPostsProgress
-              .replace('{done}', String(view.postsDone))
-              .replace('{total}', String(view.postsTotal))
-          : L.mPostsDone.replace('{done}', String(view.postsDone))}
-        {' · '}
-        {formatBytes(view.bytes)}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          fontSize: 11.5,
+          fontFamily: 'var(--mono)',
+          color: 'var(--text-2)',
+          marginTop: 8
+        }}
+      >
+        <span>
+          {view.postsTotal > 0
+            ? L.mPostsProgress
+                .replace('{done}', String(view.postsDone))
+                .replace('{total}', String(view.postsTotal))
+            : L.mPostsDone.replace('{done}', String(view.postsDone))}
+        </span>
+        <span>{formatBytes(view.bytes)}</span>
       </div>
-      <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 2 }}>
-        {L.mFilesProgress
-          .replace('{completed}', String(view.completed))
-          .replace('{skipped}', String(view.skipped))
-          .replace('{failed}', String(view.failed))}
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 11.5, marginTop: 8 }}>
+        <Stat color="var(--ok)" label={L.mStatDone} value={view.completed} />
+        <Stat color="var(--text-3)" label={L.mStatSkipped} value={view.skipped} />
+        <Stat color="var(--danger)" label={L.mStatFailed} value={view.failed} />
       </div>
-      {activity && (
+      {phase && (
         <div
           style={{
-            fontSize: 12,
-            color: 'var(--text-3)',
-            marginTop: 2,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
+            display: 'flex',
+            gap: 6,
+            fontSize: 11.5,
+            marginTop: 10,
+            padding: '8px 10px',
+            borderRadius: 9,
+            background: 'var(--surface-2)'
           }}
         >
-          {activity}
+          <span style={{ color: 'var(--text-3)', flexShrink: 0 }}>{L.activityNow}</span>
+          <span style={{ color: 'var(--text-2)', ...ellipsis }}>
+            {phase}
+            {a?.postTitle || a?.creatorName ? ` · ${a.postTitle ?? a.creatorName}` : ''}
+          </span>
         </div>
       )}
       {view.queued.length > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 11.5,
+            color: 'var(--text-3)',
+            marginTop: 8
+          }}
+        >
+          <Icon name="clock" size={13} />
           {L.mQueued.replace('{services}', () => view.queued.map(nameOf).join('、'))}
         </div>
       )}
       <div style={{ marginTop: 12 }}>
-        <BigButton variant="danger" onClick={onStop}>
+        <Btn variant="danger" icon="pause" onClick={onStop} style={{ width: '100%' }}>
           {L.mStop}
-        </BigButton>
+        </Btn>
       </div>
-    </Card>
+    </Panel>
   )
 }
 
+/** Download options for one service: the desktop panel's sections. */
 function ServiceOptions({
   L,
   client,
@@ -210,10 +241,11 @@ function ServiceOptions({
     setPrefs(next)
     localStorage.setItem(PREFS_KEY, JSON.stringify(next))
   }
-  const toggleCreator = (id: string, on: boolean): void => {
+  const isOn = (id: string): boolean => picked === null || picked.has(id)
+  const toggleCreator = (id: string): void => {
     const set = new Set(picked ?? (creators ?? []).map((c) => c.creatorId))
-    if (on) set.add(id)
-    else set.delete(id)
+    if (set.has(id)) set.delete(id)
+    else set.add(id)
     setPicked(creators && set.size === creators.length ? null : set)
   }
   const start = async (): Promise<void> => {
@@ -233,55 +265,168 @@ function ServiceOptions({
       setBusy(false)
     }
   }
+  const types: [keyof MobileDownloadPrefs, string, string][] = [
+    ['image', L.images, 'image'],
+    ['video', L.videos, 'play'],
+    ['file', L.filesType, 'file']
+  ]
+  const selected = creators ? (picked === null ? creators.length : picked.size) : 0
 
   return (
-    <div style={{ padding: '4px 2px 6px' }}>
-      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-2)', marginTop: 8 }}>
-        {L.mCreators}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '12px 0 4px' }}>
+      <div>
+        <SectionLabel
+          action={
+            creators && (
+              <button
+                onClick={() => setPicked(picked === null ? new Set() : null)}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  color: 'var(--accent)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                {L.selectAll}
+              </button>
+            )
+          }
+        >
+          {L.creators}{' '}
+          {creators && (
+            <span style={{ fontFamily: 'var(--mono)' }}>
+              · {selected}/{creators.length}
+            </span>
+          )}
+        </SectionLabel>
+        {!creators && !error && <Message tone="info">{L.mLoading}</Message>}
+        {creators && (
+          <div
+            style={{
+              maxHeight: 260,
+              overflowY: 'auto',
+              border: '1px solid var(--border)',
+              borderRadius: 10,
+              padding: '2px 10px'
+            }}
+          >
+            {creators.map((c) => (
+              <div
+                key={c.creatorId}
+                onClick={() => toggleCreator(c.creatorId)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '9px 0',
+                  cursor: 'pointer'
+                }}
+              >
+                <CheckBox on={isOn(c.creatorId)} onToggle={() => undefined} size={19} />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: 13.5, ...ellipsis }}>{c.name}</span>
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      color: 'var(--text-3)',
+                      fontFamily: 'var(--mono)',
+                      ...ellipsis
+                    }}
+                  >
+                    {c.creatorId}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-      {!creators && !error && <Message tone="info">{L.mLoading}</Message>}
-      {creators && (
-        <div style={{ maxHeight: 240, overflowY: 'auto' }}>
-          <Check checked={picked === null} onChange={(v) => setPicked(v ? null : new Set())}>
-            {L.mAllCreatorsCount.replace('{count}', String(creators.length))}
-          </Check>
-          {creators.map((c) => (
-            <Check
-              key={c.creatorId}
-              checked={picked === null || picked.has(c.creatorId)}
-              onChange={(v) => toggleCreator(c.creatorId, v)}
-            >
-              {c.name}
-            </Check>
-          ))}
+
+      <div>
+        <SectionLabel>{L.fileTypes}</SectionLabel>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {types.map(([k, label, icon]) => {
+            const on = prefs[k]
+            return (
+              <div
+                key={k}
+                onClick={() => setPref({ [k]: !on })}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '12px 6px',
+                  borderRadius: 10,
+                  cursor: 'pointer',
+                  border: '1px solid ' + (on ? 'var(--accent)' : 'var(--border)'),
+                  background: on ? 'var(--accent-tint)' : 'transparent',
+                  color: on ? 'var(--accent)' : 'var(--text-3)'
+                }}
+              >
+                <Icon name={icon} size={19} />
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{label}</span>
+              </div>
+            )
+          })}
         </div>
-      )}
-      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-2)', marginTop: 10 }}>
-        {L.mKinds}
       </div>
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <Check checked={prefs.image} onChange={(v) => setPref({ image: v })}>
-          {L.mImages}
-        </Check>
-        <Check checked={prefs.video} onChange={(v) => setPref({ video: v })}>
-          {L.mVideos}
-        </Check>
-        <Check checked={prefs.file} onChange={(v) => setPref({ file: v })}>
-          {L.mKindFiles}
-        </Check>
+
+      <div>
+        <SectionLabel>{L.options}</SectionLabel>
+        <div
+          onClick={() => setPref({ skipDup: !prefs.skipDup })}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 11,
+            padding: '6px 2px',
+            cursor: 'pointer'
+          }}
+        >
+          <Icon
+            name="refresh"
+            size={16}
+            style={{ color: prefs.skipDup ? 'var(--accent)' : 'var(--text-3)' }}
+          />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{L.skipDuplicates}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'var(--mono)' }}>
+              {L.skipDupHint}
+            </div>
+          </div>
+          <Toggle on={prefs.skipDup} onClick={() => undefined} />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 2px 2px' }}>
+          <Icon
+            name="clock"
+            size={16}
+            style={{ color: prefs.sinceLastSync ? 'var(--accent)' : 'var(--text-3)' }}
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>{L.period}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'var(--mono)' }}>
+              {L.periodHint}
+            </div>
+          </div>
+          <Seg
+            value={prefs.sinceLastSync ? 'since' : 'all'}
+            options={[
+              ['all', L.periodAll],
+              ['since', L.periodSinceSync]
+            ]}
+            onChange={(v) => setPref({ sinceLastSync: v === 'since' })}
+          />
+        </div>
       </div>
-      <Check checked={prefs.skipDup} onChange={(v) => setPref({ skipDup: v })}>
-        {L.mSkipDup}
-      </Check>
-      <Check checked={prefs.sinceLastSync} onChange={(v) => setPref({ sinceLastSync: v })}>
-        {`${L.mPeriod}: ${L.mPeriodSince}`}
-      </Check>
+
       {error && <Message tone="error">{error}</Message>}
-      <div style={{ marginTop: 10 }}>
-        <BigButton onClick={() => void start()} disabled={busy || !creators}>
-          {L.mStart}
-        </BigButton>
-      </div>
+      <PrimaryButton icon="download" onClick={() => void start()} disabled={busy || !creators}>
+        {L.mStart}
+      </PrimaryButton>
     </div>
   )
 }
@@ -300,6 +445,7 @@ export function DownloadsScreen({
   const [auth, setAuth] = useState<Partial<Record<ServiceId, boolean>>>({})
   const [open, setOpen] = useState<ServiceId | null>(null)
   const [error, setError] = useState<string>()
+  const [dialog, ask] = useConfirm(L)
 
   const refresh = async (): Promise<void> => {
     try {
@@ -342,82 +488,107 @@ export function DownloadsScreen({
     }
   }, [visible, client, L])
 
-  const nameOf = (id: ServiceId): string => services.find((s) => s.id === id)?.name ?? id
+  const nameOf = (id: ServiceId): string =>
+    services.find((s) => s.id === id)?.name ?? FC.serviceById(id).name
   const view = snapshot ? progressView(snapshot) : null
   const stop = (): void => {
-    if (!window.confirm(L.mStopConfirm)) return
-    void client.call('download:cancel').then(
-      () => refresh(),
-      (err) => setError(errorText(err, L))
-    )
+    void ask(L.mStopConfirm, L.mStop).then((ok) => {
+      if (ok)
+        void client.call('download:cancel').then(
+          () => refresh(),
+          (err) => setError(errorText(err, L))
+        )
+    })
   }
 
   return (
-    <Screen title={L.mTabDownloads}>
-      <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <Screen
+      title={L.mTabDownloads}
+      sub={view?.running && view.active ? nameOf(view.active) : undefined}
+    >
+      <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {error && <Message tone="error">{error}</Message>}
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)', marginBottom: 8 }}>
-            {L.mPcStatus}
-          </div>
+          <SectionLabel>{L.mPcStatus}</SectionLabel>
           {view ? (
-            <ProgressCard L={L} view={view} nameOf={nameOf} onStop={stop} />
+            <ProgressPanel L={L} view={view} nameOf={nameOf} onStop={stop} />
           ) : (
             !error && <Message tone="info">{L.mLoading}</Message>
           )}
         </div>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)', marginBottom: 8 }}>
-            {L.mServices}
-          </div>
-          <Card style={{ padding: '4px 14px' }}>
+          <SectionLabel>{L.mServices}</SectionLabel>
+          <Panel style={{ padding: '2px 14px' }}>
             {services.map((s, i) => {
               const ok = auth[s.id]
+              const expanded = ok && open === s.id
               return (
                 <div
                   key={s.id}
                   style={{
                     borderTop: i === 0 ? 'none' : '1px solid var(--border)',
-                    padding: '10px 0'
+                    padding: '11px 0'
                   }}
                 >
-                  <button
-                    onClick={() => ok && setOpen(open === s.id ? null : s.id)}
-                    disabled={!ok}
+                  <div
+                    onClick={() => ok && setOpen(expanded ? null : s.id)}
                     style={{
-                      width: '100%',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
                       gap: 10,
-                      padding: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--text)',
-                      textAlign: 'left'
+                      cursor: ok ? 'pointer' : 'default'
                     }}
                   >
-                    <span style={{ fontSize: 14.5, fontWeight: 600 }}>{s.name}</span>
-                    <span
+                    <ServiceMark svc={FC.serviceById(s.id)} size={28} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{s.name}</div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          fontSize: 11.5,
+                          marginTop: 2
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: 99,
+                            background: ok ? 'var(--ok)' : 'var(--text-3)'
+                          }}
+                        />
+                        <span style={{ color: ok ? 'var(--ok)' : 'var(--text-3)' }}>
+                          {ok === undefined ? L.mChecking : ok ? L.loggedIn : L.notLoggedIn}
+                        </span>
+                      </div>
+                    </div>
+                    {ok && (
+                      <Icon
+                        name="chevronRight"
+                        size={17}
+                        style={{
+                          color: 'var(--text-3)',
+                          transform: expanded ? 'rotate(90deg)' : 'none',
+                          transition: 'transform .15s'
+                        }}
+                      />
+                    )}
+                  </div>
+                  {ok === false && (
+                    <div
                       style={{
-                        fontSize: 12,
-                        color:
-                          ok === undefined ? 'var(--text-3)' : ok ? 'var(--ok)' : 'var(--text-3)'
+                        fontSize: 11.5,
+                        color: 'var(--text-3)',
+                        marginTop: 6,
+                        paddingLeft: 38
                       }}
                     >
-                      {ok === undefined
-                        ? L.mChecking
-                        : ok
-                          ? `${L.mLoggedIn} ${open === s.id ? '▲' : '▼'}`
-                          : ''}
-                    </span>
-                  </button>
-                  {ok === false && (
-                    <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 4 }}>
-                      {L.mLoggedOutService}
+                      {L.mLoggedOutHintShort}
                     </div>
                   )}
-                  {ok && open === s.id && (
+                  {expanded && (
                     <ServiceOptions
                       L={L}
                       client={client}
@@ -431,9 +602,10 @@ export function DownloadsScreen({
                 </div>
               )
             })}
-          </Card>
+          </Panel>
         </div>
       </div>
+      {dialog}
     </Screen>
   )
 }

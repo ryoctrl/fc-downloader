@@ -4,7 +4,7 @@ import type { PostFileKind, ServiceId } from '@shared/types'
 import type { DesignService, Dict, PostType } from '../design/types'
 import { FC } from '../design/data'
 import { Icon } from '../design/icons'
-import { Btn, ServiceMark } from '../design/primitives'
+import { Btn, CheckBox, SectionLabel, ServiceMark } from '../design/primitives'
 import { useApp } from '../design/context'
 import {
   DEFAULT_PERIOD_PREF,
@@ -362,25 +362,7 @@ function Check({
 }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 4px' }}>
-      <span
-        onClick={onToggle}
-        role="checkbox"
-        aria-checked={on}
-        style={{
-          width: 17,
-          height: 17,
-          borderRadius: 5,
-          flexShrink: 0,
-          cursor: 'pointer',
-          border: '1.5px solid ' + (on ? 'var(--accent)' : 'var(--text-3)'),
-          background: on ? 'var(--accent)' : 'transparent',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center'
-        }}
-      >
-        {on && <Icon name="check" size={12} strokeWidth={2.6} />}
-      </span>
+      <CheckBox on={on} onToggle={onToggle} />
       <div
         onClick={onOpen}
         title={onOpen ? openTitle : undefined}
@@ -529,32 +511,6 @@ function TierTabs({
           </button>
         )
       })}
-    </div>
-  )
-}
-
-function SectionLabel({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        margin: '4px 0 9px'
-      }}
-    >
-      <div
-        style={{
-          fontSize: 10.5,
-          fontWeight: 700,
-          letterSpacing: '.07em',
-          textTransform: 'uppercase',
-          color: 'var(--text-3)'
-        }}
-      >
-        {children}
-      </div>
-      {action}
     </div>
   )
 }

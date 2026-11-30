@@ -23,7 +23,7 @@ import type { ServiceId } from '@shared/types'
 import { sessionCookieSpec } from '@shared/sessionCookie'
 import { countsForService } from '../design/library'
 import { Icon } from '../design/icons'
-import { Btn, ServiceMark } from '../design/primitives'
+import { Btn, Seg, ServiceMark, Toggle } from '../design/primitives'
 import { useApp } from '../design/context'
 import { LANGUAGE_OPTIONS } from '../design/language'
 import { bridge } from '../bridge'
@@ -73,73 +73,6 @@ function Setting({
       </div>
       {children}
     </div>
-  )
-}
-
-function Seg({
-  value,
-  options,
-  onChange
-}: {
-  value: string
-  options: [string, string][]
-  onChange: (v: string) => void
-}) {
-  return (
-    <div style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 9, padding: 3 }}>
-      {options.map(([v, lbl]) => (
-        <button
-          key={v}
-          onClick={() => onChange(v)}
-          style={{
-            padding: '6px 16px',
-            borderRadius: 7,
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 12.5,
-            fontWeight: 600,
-            fontFamily: 'inherit',
-            background: value === v ? 'var(--surface)' : 'transparent',
-            color: value === v ? 'var(--accent)' : 'var(--text-3)',
-            boxShadow: value === v ? 'var(--shadow-sm)' : 'none'
-          }}
-        >
-          {lbl}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
-  return (
-    <span
-      onClick={onClick}
-      style={{
-        width: 40,
-        height: 23,
-        borderRadius: 99,
-        position: 'relative',
-        cursor: 'pointer',
-        background: on ? 'var(--accent)' : 'var(--border-2)',
-        transition: 'background .15s',
-        flexShrink: 0
-      }}
-    >
-      <span
-        style={{
-          position: 'absolute',
-          top: 2,
-          left: on ? 19 : 2,
-          width: 19,
-          height: 19,
-          borderRadius: 99,
-          background: '#fff',
-          transition: 'left .15s',
-          boxShadow: '0 1px 3px rgba(0,0,0,.25)'
-        }}
-      />
-    </span>
   )
 }
 

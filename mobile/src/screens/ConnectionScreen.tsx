@@ -1,7 +1,8 @@
 /* The current connection: which PC, the app version there, and disconnect. */
+import { Btn } from '@renderer/design/primitives'
 import type { Dict } from '@renderer/design/types'
 import type { RemotePing } from '@shared/remote'
-import { BigButton, Card, Screen } from '../ui'
+import { Panel, Row, Screen, useConfirm } from '../ui'
 
 export function ConnectionScreen({
   L,
@@ -14,41 +15,45 @@ export function ConnectionScreen({
   ping: RemotePing
   onDisconnect: () => void
 }) {
+  const [dialog, ask] = useConfirm(L)
   return (
-    <Screen title={L.mConnected}>
-      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Card>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--ok)' }} />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{L.mConnected}</span>
-          </div>
-          <div
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12.5,
-              marginTop: 10,
-              wordBreak: 'break-all',
-              color: 'var(--text-2)'
-            }}
-          >
-            {baseUrl}
-          </div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 8 }}>
-            {L.mPcVersion.replace('{version}', () => ping.version)}
-          </div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 2 }}>
-            {L.mDevice.replace('{device}', () => ping.device)}
-          </div>
-        </Card>
-        <BigButton
+    <Screen title={L.mTabConnection}>
+      <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Panel>
+          <Row label={L.mConnected}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12,
+                color: 'var(--ok)'
+              }}
+            >
+              <span style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--ok)' }} />
+              {ping.app}
+            </span>
+          </Row>
+          <Row label={L.mUrl} hint={<span style={{ fontFamily: 'var(--mono)' }}>{baseUrl}</span>} />
+          <Row
+            label={L.mPcVersion.replace('{version}', () => ping.version)}
+            hint={L.mDevice.replace('{device}', () => ping.device)}
+            last
+          />
+        </Panel>
+        <Btn
           variant="danger"
+          size="lg"
+          icon="x"
+          style={{ width: '100%' }}
           onClick={() => {
-            if (window.confirm(L.mDisconnectConfirm)) onDisconnect()
+            void ask(L.mDisconnectConfirm, L.mDisconnect).then((ok) => ok && onDisconnect())
           }}
         >
           {L.mDisconnect}
-        </BigButton>
+        </Btn>
       </div>
+      {dialog}
     </Screen>
   )
 }

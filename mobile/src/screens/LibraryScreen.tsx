@@ -1,9 +1,10 @@
-/* Downloaded posts on the PC: filter by service / creator / text, newest first. */
+/* Downloaded posts on the PC: filter by service / creator / text, newest first.
+ * Cards follow the desktop library's PostCard. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FC } from '@renderer/design/data'
+import { FC, fmtSize } from '@renderer/design/data'
 import { Icon } from '@renderer/design/icons'
-import type { ViewPost } from '@renderer/design/library'
-import { Thumb } from '@renderer/design/primitives'
+import { libraryTotals, type ViewPost } from '@renderer/design/library'
+import { FilterChip, ServiceMark, StatusBadge, Thumb } from '@renderer/design/primitives'
 import type { Dict } from '@renderer/design/types'
 import { errorText } from '../errors'
 import {
@@ -16,38 +17,118 @@ import {
   type LibraryFilter
 } from '../library'
 import type { RemoteClient } from '../remote'
-import { inputStyle, Message, Screen } from '../ui'
+import { EmptyState, iconButton, Message, Screen } from '../ui'
 
 /** Cards rendered per step of infinite scrolling (large libraries). */
 const PAGE = 40
 
-function Chip({
-  active,
-  onClick,
-  children
-}: {
-  active: boolean
-  onClick: () => void
-  children: string
-}) {
+export function typeIcon(type: ViewPost['type']): string {
+  return type === 'video' || type === 'audio' ? 'play' : type === 'file' ? 'file' : 'image'
+}
+
+function PostCard({ post, L, onOpen }: { post: ViewPost; L: Dict; onOpen: () => void }) {
   return (
     <button
-      onClick={onClick}
+      onClick={onOpen}
       style={{
-        flexShrink: 0,
-        padding: '6px 12px',
-        borderRadius: 999,
-        fontSize: 13,
-        fontWeight: 600,
-        border: '1px solid ' + (active ? 'transparent' : 'var(--border)'),
-        background: active ? 'var(--accent)' : 'var(--surface)',
-        color: active ? 'white' : 'var(--text-2)'
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 0,
+        textAlign: 'left',
+        borderRadius: 13,
+        overflow: 'hidden',
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        boxShadow: 'var(--shadow-sm)',
+        color: 'var(--text)',
+        cursor: 'pointer'
       }}
     >
-      {children}
+      <div style={{ position: 'relative', width: '100%' }}>
+        {post.coverUrl ? (
+          <img
+            src={withWidth(post.coverUrl, 360)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            style={{
+              width: '100%',
+              aspectRatio: '4 / 3',
+              objectFit: 'cover',
+              display: 'block',
+              background: 'var(--surface-2)'
+            }}
+          />
+        ) : (
+          <Thumb hue={post.hue} type={post.type} radius={0} ratio="4 / 3" />
+        )}
+        <span
+          style={{
+            position: 'absolute',
+            top: 7,
+            right: 7,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '2px 7px',
+            borderRadius: 99,
+            background: 'rgba(20,20,28,.62)',
+            color: '#fff',
+            fontSize: 10.5,
+            fontFamily: 'var(--mono)',
+            backdropFilter: 'blur(4px)'
+          }}
+        >
+          <Icon name={typeIcon(post.type)} size={11} />
+          {post.files}
+        </span>
+        <div style={{ position: 'absolute', left: 7, bottom: 7 }}>
+          <StatusBadge status={post.status} L={L} />
+        </div>
+      </div>
+      <div style={{ padding: '9px 10px 10px', width: '100%', boxSizing: 'border-box' }}>
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {post.title}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
+          <ServiceMark svc={FC.serviceById(post.service)} size={15} />
+          <span
+            style={{
+              fontSize: 11.5,
+              color: 'var(--text-2)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              flex: 1
+            }}
+          >
+            {post.creatorName}
+          </span>
+        </div>
+        <div
+          style={{
+            fontSize: 10.5,
+            color: 'var(--text-3)',
+            fontFamily: 'var(--mono)',
+            marginTop: 4
+          }}
+        >
+          {post.date.replace(/-/g, '/')}
+        </div>
+      </div>
     </button>
   )
 }
+
+const chipRow = { display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 2 } as const
 
 export function LibraryScreen({
   L,
@@ -90,123 +171,101 @@ export function LibraryScreen({
 
   const services = posts ? servicesIn(posts) : []
   const creators = posts && filter.service !== 'all' ? creatorsIn(posts, filter.service) : []
+  const totals = libraryTotals(visible)
 
   return (
     <Screen
       title={L.mTabLibrary}
-      right={
+      sub={posts ? `${totals.posts} ${L.postsUnit} · ${fmtSize(totals.sizeMB)}` : undefined}
+      actions={
         <button aria-label={L.mRefresh} onClick={() => void load()} style={iconButton}>
-          <Icon name="refresh" size={19} />
+          <Icon name="refresh" size={17} />
         </button>
       }
     >
       <div style={{ padding: '12px 14px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <input
-          type="search"
-          placeholder={L.mSearch}
-          value={filter.query}
-          onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-          style={{ ...inputStyle, padding: '9px 12px' }}
-        />
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
-          <Chip
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '0 12px',
+            borderRadius: 10,
+            border: '1px solid var(--border)',
+            background: 'var(--surface-2)',
+            color: 'var(--text-3)'
+          }}
+        >
+          <Icon name="search" size={16} />
+          <input
+            type="search"
+            placeholder={L.mSearch}
+            value={filter.query}
+            onChange={(e) => setFilter({ ...filter, query: e.target.value })}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: '10px 0',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              color: 'var(--text)',
+              fontFamily: 'inherit',
+              fontSize: 16
+            }}
+          />
+        </label>
+        <div style={chipRow}>
+          <FilterChip
             active={filter.service === 'all'}
             onClick={() => setFilter({ ...filter, service: 'all', creator: 'all' })}
           >
-            {L.mAll}
-          </Chip>
+            {L.allServices}
+          </FilterChip>
           {services.map((s) => (
-            <Chip
+            <FilterChip
               key={s.id}
               active={filter.service === s.id}
               onClick={() => setFilter({ ...filter, service: s.id, creator: 'all' })}
             >
-              {`${FC.serviceById(s.id).name} ${s.count}`}
-            </Chip>
+              <ServiceMark svc={FC.serviceById(s.id)} size={15} />
+              {FC.serviceById(s.id).name}
+              <span style={{ fontFamily: 'var(--mono)', opacity: 0.75 }}>{s.count}</span>
+            </FilterChip>
           ))}
         </div>
         {creators.length > 1 && (
-          <select
-            value={filter.creator}
-            onChange={(e) => setFilter({ ...filter, creator: e.target.value })}
-            style={{ ...inputStyle, padding: '9px 12px' }}
-          >
-            <option value="all">{L.mAllCreators}</option>
+          <div style={chipRow}>
+            <FilterChip
+              active={filter.creator === 'all'}
+              onClick={() => setFilter({ ...filter, creator: 'all' })}
+            >
+              {L.mAllCreators}
+            </FilterChip>
             {creators.map((c) => (
-              <option key={c.id} value={c.id}>
-                {`${c.name} (${c.count})`}
-              </option>
+              <FilterChip
+                key={c.id}
+                active={filter.creator === c.id}
+                onClick={() => setFilter({ ...filter, creator: c.id })}
+              >
+                {c.name}
+                <span style={{ fontFamily: 'var(--mono)', opacity: 0.75 }}>{c.count}</span>
+              </FilterChip>
             ))}
-          </select>
+          </div>
         )}
       </div>
 
-      <div style={{ padding: '6px 14px 16px' }}>
+      <div style={{ padding: '8px 14px 18px' }}>
         {error && <Message tone="error">{error}</Message>}
         {!error && !posts && <Message tone="info">{L.mLoading}</Message>}
-        {posts && posts.length === 0 && <Message tone="info">{L.mEmptyLibrary}</Message>}
+        {posts && posts.length === 0 && <EmptyState icon="library">{L.mEmptyLibrary}</EmptyState>}
         {posts && posts.length > 0 && visible.length === 0 && (
-          <Message tone="info">{L.mNoMatch}</Message>
+          <EmptyState icon="filter">{L.mNoMatch}</EmptyState>
         )}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 11 }}>
           {visible.slice(0, shown).map((p) => (
-            <button
-              key={p.key}
-              onClick={() => onOpen(p)}
-              style={{
-                textAlign: 'left',
-                padding: 0,
-                border: '1px solid var(--border)',
-                borderRadius: 12,
-                overflow: 'hidden',
-                background: 'var(--surface)',
-                color: 'var(--text)'
-              }}
-            >
-              {p.coverUrl ? (
-                <img
-                  src={withWidth(p.coverUrl, 360)}
-                  alt=""
-                  loading="lazy"
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    aspectRatio: '1 / 1',
-                    objectFit: 'cover',
-                    background: 'var(--surface-2)'
-                  }}
-                />
-              ) : (
-                <Thumb hue={p.hue} type={p.type} radius={0} ratio="1 / 1" />
-              )}
-              <div style={{ padding: '8px 9px 10px' }}>
-                <div
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    lineHeight: 1.35,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {p.title}
-                </div>
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    color: 'var(--text-3)',
-                    marginTop: 4,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {p.creatorName} · {p.date}
-                </div>
-              </div>
-            </button>
+            <PostCard key={p.key} post={p} L={L} onOpen={() => onOpen(p)} />
           ))}
         </div>
         {shown < visible.length && <div ref={sentinel} style={{ height: 1 }} />}
@@ -214,15 +273,3 @@ export function LibraryScreen({
     </Screen>
   )
 }
-
-export const iconButton = {
-  width: 34,
-  height: 34,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: 'none',
-  borderRadius: 9,
-  background: 'transparent',
-  color: 'var(--text-2)'
-} as const

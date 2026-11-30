@@ -18,37 +18,67 @@ function TabBar({ L, tab, onChange }: { L: Dict; tab: Tab; onChange: (t: Tab) =>
     ['downloads', 'download', L.mTabDownloads],
     ['connection', 'link', L.mTabConnection]
   ]
+  // The desktop rail's items (icon in a tinted square, small label, an accent
+  // bar marking the active one), laid out along the bottom edge.
   return (
     <nav
       style={{
         display: 'flex',
+        padding: '6px 10px calc(env(safe-area-inset-bottom) + 4px)',
         borderTop: '1px solid var(--border)',
-        background: 'var(--surface)',
-        paddingBottom: 'env(safe-area-inset-bottom)'
+        background: 'var(--surface)'
       }}
     >
-      {items.map(([id, icon, label]) => (
-        <button
-          key={id}
-          onClick={() => onChange(id)}
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 3,
-            padding: '8px 0 7px',
-            border: 'none',
-            background: 'transparent',
-            color: tab === id ? 'var(--accent)' : 'var(--text-3)',
-            fontSize: 11,
-            fontWeight: 600
-          }}
-        >
-          <Icon name={icon} size={21} />
-          {label}
-        </button>
-      ))}
+      {items.map(([id, icon, label]) => {
+        const active = tab === id
+        return (
+          <button
+            key={id}
+            onClick={() => onChange(id)}
+            style={{
+              position: 'relative',
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 3,
+              padding: '4px 0',
+              border: 'none',
+              background: 'none',
+              cursor: 'pointer',
+              color: active ? 'var(--text)' : 'var(--text-3)'
+            }}
+          >
+            {active && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -6,
+                  width: 22,
+                  height: 3.5,
+                  borderRadius: 99,
+                  background: 'var(--accent)'
+                }}
+              />
+            )}
+            <span
+              style={{
+                display: 'grid',
+                placeItems: 'center',
+                width: 38,
+                height: 32,
+                borderRadius: 11,
+                background: active ? 'var(--accent-tint)' : 'transparent',
+                color: active ? 'var(--accent)' : 'inherit',
+                transition: 'background .15s'
+              }}
+            >
+              <Icon name={icon} size={20} />
+            </span>
+            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.01em' }}>{label}</span>
+          </button>
+        )
+      })}
     </nav>
   )
 }
