@@ -14,7 +14,11 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 
 ## 画面
 
-- 接続（`ConnectScreen` / `ConnectionScreen`）: PC の URL と合言葉を入れて `ping` で確かめ、保存する。接続中の PC と登録名を表示し、解除できる。
+- 接続（`ConnectScreen` / `ConnectionScreen`）: 「QR を読み取る」で PC の設定画面の QR を読み、登録コードを PC で
+  合言葉と交換して保存する（`fcdl://pair?…` のリンクでアプリが開いたときも同じ処理を自動で行う）。読み取れないときは
+  PC の URL と登録コードを手入力する。接続中の PC と登録名を表示し、解除できる。
+  ブラウザでの開発中はカメラが無いので、`http://localhost:5174/?pair=<fcdl のリンクを URL エンコードしたもの>` で
+  リンクからの起動を試せる。
 - ライブラリ（`LibraryScreen`）: `posts:list` を新しい順に 2 列で並べる。タイトル・クリエイター名で検索し、サービスとクリエイターで絞り込む。
   表紙は PC の縮小版（`?w=360`）を読む。件数が多いときはスクロールに合わせて 40 件ずつ描く。
 - 投稿（`PostScreen`）: `posts:files` を種類で分け、画像は縮小版の一覧からタップで全画面（デスクトップと同じ `ImageLightbox`）、
@@ -40,7 +44,7 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 
 ## 開発（ブラウザで確かめる）
 
-1. PC 側の開発版を起動し、設定の「スマホから使う（Tailscale）」でリモート接続をオンにして、端末を登録する。
+1. PC 側の開発版を起動し、設定の「スマホから使う（Tailscale）」でリモート接続をオンにして、「端末を登録」で登録コードを出す。
 2. リポジトリ直下に `.env.local`（git の管理対象外）を置く。
 
    ```
@@ -50,7 +54,8 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 
 3. `npm run mobile:dev` で `http://localhost:5174` を開く。開発サーバーが `/api` と `/media` を PC 側へ中継し、
    そのとき `Tailscale-User-Login` に `FC_DEV_LOGIN` を付ける。ブラウザの開発者ツールでスマホの幅にして確かめる。
-4. 接続画面の「PC の URL」は開発サーバー自身（`http://localhost:5174`）のままでよい。合言葉は手順 1 で登録したもの。
+4. 接続画面の「コードを入力」で、PC の URL は開発サーバー自身（`http://localhost:5174`）のまま、登録コードは手順 1 で
+   PC の設定画面に出たものを入れる。
 
 `npm run mobile:build` で `mobile/dist/` に画面一式を作る（CI でも実行する）。`npm run typecheck` は `mobile/` も含む。
 
@@ -60,4 +65,6 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 2. `mobile/` で Tauri を初期化し（`src-tauri/`）、画面は `mobile/dist`、開発時は `npm run mobile:dev` を使うよう設定する。
 3. `tauri-plugin-http` を入れ、許可する送信先を `https://*.ts.net/*` に限る。
 4. 合言葉をキーチェーンに保存するプラグインを選んで、`platform.ts` の保存先を差し替える。
-5. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。
+5. `tauri-plugin-barcode-scanner` を入れ、`Info.ios.plist` に `NSCameraUsageDescription`（例:「PC の QR を読み取るため」）を書く。
+6. `tauri-plugin-deep-link` を入れ、モバイルの設定で独自スキーム `fcdl` を登録する（`"mobile": [{ "scheme": ["fcdl"], "appLink": false }]`）。
+7. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。

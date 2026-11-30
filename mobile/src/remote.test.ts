@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   absolutizeMedia,
   normalizeBaseUrl,
+  pairWithCode,
   RemoteClient,
   RemoteError,
   type FetchFn
@@ -101,5 +102,31 @@ describe('RemoteClient', () => {
         throw new TypeError('Failed to fetch')
       })
     ).toBe('network')
+  })
+})
+
+describe('pairWithCode', () => {
+  it('posts the code to /api/v1/pair and returns the token', async () => {
+    const seen: { url?: string; init?: RequestInit } = {}
+    const out = await pairWithCode(
+      BASE,
+      ' ABCD-EFGH-JKLM-NPQR ',
+      fakeFetch(200, { token: 'tok', device: 'iPhone' }, seen)
+    )
+    expect(seen.url).toBe(`${BASE}/api/v1/pair`)
+    expect(JSON.parse(String(seen.init?.body))).toEqual({ code: 'ABCD-EFGH-JKLM-NPQR' })
+    expect(out).toEqual({ token: 'tok', device: 'iPhone' })
+  })
+
+  it('reports a wrong, used or expired code (and too many tries) as badCode', async () => {
+    const kind = (status: number): Promise<string> =>
+      pairWithCode(BASE, 'X', fakeFetch(status, { error: 'x' })).then(
+        () => 'ok',
+        (e: RemoteError) => e.kind
+      )
+    expect(await kind(403)).toBe('badCode')
+    expect(await kind(429)).toBe('badCode')
+    expect(await kind(401)).toBe('unauthorized')
+    expect(await kind(500)).toBe('server')
   })
 })

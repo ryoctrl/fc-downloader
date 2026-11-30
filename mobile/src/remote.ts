@@ -5,7 +5,7 @@
  * into absolute ones on the PC so <img>/<video> can load them directly.
  */
 import type { IpcApi } from '@shared/ipc'
-import type { DownloadSnapshot, RemoteChannel, RemotePing } from '@shared/remote'
+import type { DownloadSnapshot, PairResult, RemoteChannel, RemotePing } from '@shared/remote'
 
 export interface Connection {
   /** The PC's origin, e.g. https://fc-downloader.example.ts.net */
@@ -15,9 +15,10 @@ export interface Connection {
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>
 
-/** unauthorized: wrong/unpaired token; network: the PC is unreachable;
+/** unauthorized: wrong/unpaired token; badCode: a pairing code that is wrong,
+ *  used or expired (or too many attempts); network: the PC is unreachable;
  *  badRequest: the app sent something the PC refused; server: anything else. */
-export type RemoteErrorKind = 'unauthorized' | 'network' | 'badRequest' | 'server'
+export type RemoteErrorKind = 'unauthorized' | 'badCode' | 'network' | 'badRequest' | 'server'
 
 export class RemoteError extends Error {
   constructor(
@@ -115,4 +116,37 @@ export class RemoteClient {
     })) as { result: unknown }
     return absolutizeMedia(body.result, this.connection.baseUrl) as IpcApi[C]['result']
   }
+}
+
+/**
+ * Exchange a pairing code (from the PC's QR) for this phone's device token:
+ * POST /api/v1/pair. The PC binds the token to the Tailscale account of this
+ * request.
+ */
+export async function pairWithCode(
+  baseUrl: string,
+  code: string,
+  fetchFn: FetchFn
+): Promise<PairResult> {
+  let res: Response
+  try {
+    res = await fetchFn(`${baseUrl}/api/v1/pair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code.trim() })
+    })
+  } catch (err) {
+    throw new RemoteError('network', 0, err instanceof Error ? err.message : String(err))
+  }
+  const body = (await res.json().catch(() => null)) as Partial<PairResult> & { error?: string }
+  if (!res.ok || !body || typeof body.token !== 'string') {
+    const kind: RemoteErrorKind =
+      res.status === 403 || res.status === 429
+        ? 'badCode'
+        : res.status === 401
+          ? 'unauthorized'
+          : 'server'
+    throw new RemoteError(kind, res.status, body?.error ?? res.statusText)
+  }
+  return { token: body.token, device: typeof body.device === 'string' ? body.device : '' }
 }

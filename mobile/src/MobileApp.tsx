@@ -4,7 +4,13 @@ import { LANG } from '@renderer/design/i18n'
 import { resolveLanguage } from '@renderer/design/language'
 import type { RemotePing } from '@shared/remote'
 import { errorText } from './errors'
-import { clearConnection, getFetch, loadConnection, saveConnection } from './platform'
+import {
+  clearConnection,
+  getFetch,
+  listenPairLinks,
+  loadConnection,
+  saveConnection
+} from './platform'
 import { RemoteClient, RemoteError } from './remote'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { Home } from './Home'
@@ -27,7 +33,7 @@ function useSystemTheme(): 'light' | 'dark' {
 
 type State =
   | { kind: 'checking' }
-  | { kind: 'connect'; error?: string }
+  | { kind: 'connect'; error?: string; link?: { baseUrl: string; code: string } }
   | { kind: 'offline'; error: string }
   | { kind: 'ready'; client: RemoteClient; ping: RemotePing }
 
@@ -38,7 +44,8 @@ export function MobileApp() {
     loadConnection() ? { kind: 'checking' } : { kind: 'connect' }
   )
 
-  // Re-check a saved connection on launch (and on "try again").
+  // Re-check a saved connection on launch (and on "try again"). The result
+  // only applies while still checking (a pairing link may have taken over).
   const check = async (): Promise<void> => {
     const saved = loadConnection()
     if (!saved) {
@@ -46,16 +53,18 @@ export function MobileApp() {
       return
     }
     setState({ kind: 'checking' })
+    const settle = (next: State): void =>
+      setState((prev) => (prev.kind === 'checking' ? next : prev))
     try {
       const client = new RemoteClient(saved, await getFetch())
-      setState({ kind: 'ready', client, ping: await client.ping() })
+      settle({ kind: 'ready', client, ping: await client.ping() })
     } catch (err) {
       const message = errorText(err, L)
-      // A rejected token needs re-entering; anything else may be temporary.
+      // A rejected token needs pairing again; anything else may be temporary.
       if (err instanceof RemoteError && err.kind === 'unauthorized') {
-        setState({ kind: 'connect', error: message })
+        settle({ kind: 'connect', error: message })
       } else {
-        setState({ kind: 'offline', error: message })
+        settle({ kind: 'offline', error: message })
       }
     }
   }
@@ -64,6 +73,10 @@ export function MobileApp() {
     // Only on launch; later checks are explicit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Opened from a pairing link (QR scanned with the iPhone camera): pair now,
+  // replacing any saved connection once it succeeds.
+  useEffect(() => listenPairLinks((link) => setState({ kind: 'connect', link })), [])
 
   const rootStyle = {
     '--accent': ACCENT,
@@ -90,8 +103,10 @@ export function MobileApp() {
         return (
           <ConnectScreen
             L={L}
-            initial={loadConnection()}
+            key={state.link ? `${state.link.baseUrl} ${state.link.code}` : 'manual'}
+            initialUrl={loadConnection()?.baseUrl}
             initialError={state.error}
+            link={state.link}
             onConnected={(client, ping) => {
               saveConnection(client.connection)
               setState({ kind: 'ready', client, ping })

@@ -125,3 +125,47 @@ export interface RemotePing {
   /** Name of the paired device the token belongs to. */
   device: string
 }
+
+/** How long a pairing code (shown as a QR on the PC) stays valid. */
+export const PAIRING_TTL_MS = 5 * 60_000
+
+/**
+ * The pairing link a QR carries: `fcdl://pair?u=<PC URL>&c=<pairing code>`.
+ * The phone app opens it from its own scanner or from the iPhone camera (the
+ * app registers the `fcdl` scheme) and exchanges the code for a device token
+ * (POST /api/v1/pair).
+ */
+export function buildPairLink(baseUrl: string, code: string): string {
+  return `fcdl://pair?u=${encodeURIComponent(baseUrl)}&c=${encodeURIComponent(code)}`
+}
+
+/** The PC URL and pairing code in a pairing link, or null if it isn't one. */
+export function parsePairLink(link: string): { baseUrl: string; code: string } | null {
+  let url: URL
+  try {
+    url = new URL(link.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'fcdl:' || url.hostname !== 'pair') return null
+  const baseUrl = url.searchParams.get('u') ?? ''
+  const code = url.searchParams.get('c') ?? ''
+  return baseUrl && code ? { baseUrl, code } : null
+}
+
+/** A pairing started on the PC (settings screen). */
+export interface RemotePairing {
+  /** The code to type when the QR can't be used (e.g. ABCD-EFGH-JKLM-NPQR). */
+  code: string
+  expiresAt: string
+  /** The QR payload; null until the app's Tailscale device is connected (no URL yet). */
+  link: string | null
+}
+
+/** POST /api/v1/pair response. */
+export interface PairResult {
+  /** The paired device's token (the phone keeps it; never shown to the user). */
+  token: string
+  /** The device name chosen on the PC. */
+  device: string
+}

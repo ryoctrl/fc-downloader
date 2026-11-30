@@ -4,6 +4,7 @@
  * to the user's tailnet over HTTPS and adds the caller's identity header (after
  * stripping any the client sent). Routes:
  *
+ *   POST /api/v1/pair                  {"code"} from the QR -> {"token", "device"}
  *   GET  /api/v1/ping                  connection check
  *   GET  /api/v1/download/snapshot     latest download state (poll)
  *   POST /api/v1/call/<channel>        body {"args": [...]} -> {"result": ...}
@@ -17,6 +18,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { IPC_CHANNELS } from '@shared/ipc'
+import type { PairResult } from '@shared/remote'
 import type { RemoteDeviceInfo } from './devices'
 import { resolveRelative } from './paths'
 import type { MediaSigner } from './sign'
@@ -37,10 +39,15 @@ export interface RemoteServerDeps {
   /** Serve a file already resolved under the root (see storage/serve-file.ts). */
   serveFile(absPath: string, range: string | null, thumbWidth: number): Promise<Response>
   snapshot(): DownloadSnapshot
+  /** Exchange a pairing code (from the QR) for a new device token, bound to
+   *  `login`. Null when the code is unknown, used or expired. */
+  pair(code: string, login: string): PairResult | null
   version: string
 }
 
 const MAX_BODY_BYTES = 256 * 1024
+/** Failed pairing attempts allowed per minute (all callers together). */
+const MAX_PAIR_FAILURES_PER_MIN = 20
 const LOGIN_HEADER = 'tailscale-user-login'
 
 /** Host names a legitimate request can carry: the loopback address it listens
@@ -153,12 +160,56 @@ async function handleMedia(
   await pipeResponse(res, r, req.method === 'HEAD')
 }
 
+/** POST /api/v1/pair {"code"}: the only /api route without a device token. */
+async function handlePair(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: RemoteServerDeps,
+  failures: number[]
+): Promise<void> {
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { error: 'method not allowed' }, { Allow: 'POST' })
+    return
+  }
+  const login = header(req, LOGIN_HEADER)
+  if (!login) {
+    sendJson(res, 401, { error: 'unauthorized' })
+    return
+  }
+  const now = Date.now()
+  while (failures.length && failures[0] < now - 60_000) failures.shift()
+  if (failures.length >= MAX_PAIR_FAILURES_PER_MIN) {
+    sendJson(res, 429, { error: 'too many attempts' }, { 'Retry-After': '60' })
+    return
+  }
+  if (!/^application\/json\b/i.test(header(req, 'content-type') ?? '')) {
+    sendJson(res, 415, { error: 'expected application/json' })
+    return
+  }
+  let code: unknown
+  try {
+    code = (JSON.parse(await readBody(req)) as { code?: unknown }).code
+  } catch (err) {
+    sendJson(res, err instanceof TooLarge ? 413 : 400, { error: 'invalid request' })
+    return
+  }
+  const result = typeof code === 'string' && code.length <= 64 ? deps.pair(code, login) : null
+  if (!result) {
+    failures.push(now)
+    sendJson(res, 403, { error: 'invalid or expired code' })
+    return
+  }
+  sendJson(res, 200, result)
+}
+
 async function handleApi(
   req: IncomingMessage,
   res: ServerResponse,
   url: URL,
-  deps: RemoteServerDeps
+  deps: RemoteServerDeps,
+  pairFailures: number[]
 ): Promise<void> {
+  if (url.pathname === '/api/v1/pair') return handlePair(req, res, deps, pairFailures)
   const device = deps.authenticate(bearer(req), header(req, LOGIN_HEADER))
   if (!device) {
     sendJson(res, 401, { error: 'unauthorized' }, { 'WWW-Authenticate': 'Bearer' })
@@ -233,7 +284,8 @@ async function handleApi(
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
-  deps: RemoteServerDeps
+  deps: RemoteServerDeps,
+  pairFailures: number[]
 ): Promise<void> {
   if (!isAllowedHost(header(req, 'host'))) {
     sendJson(res, 421, { error: 'misdirected request' })
@@ -247,13 +299,14 @@ async function handle(
     return
   }
   if (url.pathname.startsWith('/media/')) return handleMedia(req, res, url, deps)
-  if (url.pathname.startsWith('/api/v1/')) return handleApi(req, res, url, deps)
+  if (url.pathname.startsWith('/api/v1/')) return handleApi(req, res, url, deps, pairFailures)
   sendJson(res, 404, { error: 'not found' })
 }
 
 export function createRemoteServer(deps: RemoteServerDeps): Server {
+  const pairFailures: number[] = []
   const server = createServer((req, res) => {
-    handle(req, res, deps).catch((err) => {
+    handle(req, res, deps, pairFailures).catch((err) => {
       console.error('[remote] request failed', err)
       if (!res.headersSent) sendJson(res, 500, { error: 'internal error' })
       else res.destroy()

@@ -5,6 +5,7 @@ import { RemoteError } from './remote'
 export function errorText(err: unknown, L: Dict): string {
   if (err instanceof RemoteError) {
     if (err.kind === 'unauthorized') return L.mErrUnauthorized
+    if (err.kind === 'badCode') return L.mErrCode
     if (err.kind === 'network') return L.mErrNetwork
   }
   return L.mErrServer
