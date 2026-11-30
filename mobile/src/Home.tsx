@@ -1,4 +1,4 @@
-/* The connected app: bottom tabs (library, connection) and the post screen. */
+/* The connected app: bottom tabs (library, downloads, connection) and the post screen. */
 import { useState } from 'react'
 import { Icon } from '@renderer/design/icons'
 import type { ViewPost } from '@renderer/design/library'
@@ -6,14 +6,16 @@ import type { Dict } from '@renderer/design/types'
 import type { RemotePing } from '@shared/remote'
 import type { RemoteClient } from './remote'
 import { ConnectionScreen } from './screens/ConnectionScreen'
+import { DownloadsScreen } from './screens/DownloadsScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { PostScreen } from './screens/PostScreen'
 
-export type Tab = 'library' | 'connection'
+export type Tab = 'library' | 'downloads' | 'connection'
 
 function TabBar({ L, tab, onChange }: { L: Dict; tab: Tab; onChange: (t: Tab) => void }) {
   const items: [Tab, string, string][] = [
     ['library', 'library', L.mTabLibrary],
+    ['downloads', 'download', L.mTabDownloads],
     ['connection', 'link', L.mTabConnection]
   ]
   return (
@@ -75,6 +77,10 @@ export function Home({
         {tab === 'library' && post && (
           <PostScreen L={L} client={client} post={post} onBack={() => setPost(null)} />
         )}
+        {/* Mounted while connected; it polls the PC only while visible. */}
+        <div style={{ height: '100%', display: tab === 'downloads' ? 'block' : 'none' }}>
+          <DownloadsScreen L={L} client={client} visible={tab === 'downloads'} />
+        </div>
         {tab === 'connection' && (
           <ConnectionScreen
             L={L}
