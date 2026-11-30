@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { THUMBNAIL_WIDTH } from '@shared/constants'
 import { bridge } from '../bridge'
 import { ImageLightbox } from '../components/ImageLightbox'
@@ -21,7 +21,110 @@ import { ServiceMark } from '../design/primitives'
 const PAGE = 60
 const FLUSH_MS = 120
 
-function ImageCell({ image, onOpen }: { image: LibraryImage; onOpen: () => void }) {
+function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const ss = String(s % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
+}
+
+/**
+ * A video's tile: a still frame from the file plus a play mark. The `<video>`
+ * exists only while the tile is near the visible part of the gallery, so a
+ * long scroll through hundreds of videos never holds hundreds of decoders.
+ */
+function VideoThumb({
+  image,
+  scrollRoot
+}: {
+  image: LibraryImage
+  scrollRoot: RefObject<HTMLDivElement>
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [duration, setDuration] = useState<number | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
+      root: scrollRoot.current,
+      rootMargin: '300px'
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [scrollRoot])
+  return (
+    <div ref={ref} style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {near && !failed && (
+        <video
+          // Half a second in: many clips open on a black frame.
+          src={`${image.url}#t=0.5`}
+          muted
+          preload="metadata"
+          disablePictureInPicture
+          onLoadedMetadata={(e) =>
+            Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)
+          }
+          onError={() => setFailed(true)}
+          style={{
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            pointerEvents: 'none'
+          }}
+        />
+      )}
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          display: 'grid',
+          placeItems: 'center',
+          width: 42,
+          height: 42,
+          borderRadius: 99,
+          background: 'rgba(0,0,0,.55)',
+          color: '#fff'
+        }}
+      >
+        <Icon name="play" size={18} style={{ marginLeft: 2 }} />
+      </span>
+      {duration != null && (
+        <span
+          style={{
+            position: 'absolute',
+            right: 7,
+            bottom: 7,
+            padding: '2px 6px',
+            borderRadius: 6,
+            background: 'rgba(0,0,0,.62)',
+            color: '#fff',
+            fontFamily: 'var(--mono)',
+            fontSize: 10.5
+          }}
+        >
+          {formatDuration(duration)}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function ImageCell({
+  image,
+  onOpen,
+  scrollRoot
+}: {
+  image: LibraryImage
+  onOpen: () => void
+  scrollRoot: RefObject<HTMLDivElement>
+}) {
   const app = useApp()
   const [failed, setFailed] = useState(false)
   const post = image.post
@@ -53,7 +156,9 @@ function ImageCell({ image, onOpen }: { image: LibraryImage; onOpen: () => void 
           color: 'var(--text-3)'
         }}
       >
-        {failed ? (
+        {image.kind === 'video' ? (
+          <VideoThumb image={image} scrollRoot={scrollRoot} />
+        ) : failed ? (
           <Icon name="image" size={26} />
         ) : (
           <img
@@ -147,6 +252,7 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [posts, version]
   )
+  const videoCount = useMemo(() => images.filter((i) => i.kind === 'video').length, [images])
   const processed = posts.length - pending
   const loading = pending > 0
   useEffect(() => {
@@ -219,8 +325,13 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
         <Icon name="image" size={14} />
         <span>{L.libraryImagesHint}</span>
         <span style={{ fontFamily: 'var(--mono)' }}>
-          · {images.length} {L.images}
+          · {images.length - videoCount} {L.images}
         </span>
+        {videoCount > 0 && (
+          <span style={{ fontFamily: 'var(--mono)' }}>
+            · {videoCount} {L.videos}
+          </span>
+        )}
         {loading && (
           <span>
             · {L.loading} {processed}/{posts.length}
@@ -272,6 +383,7 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
               key={imageId(image)}
               image={image}
               onOpen={() => setOpenId(imageId(image))}
+              scrollRoot={scrollRef}
             />
           ))}
         </div>
