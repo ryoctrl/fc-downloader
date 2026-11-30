@@ -65,6 +65,11 @@ src/
     src/App.tsx    prefs/state/routing/theme; src/theme.css  design tokens
   shared/      types.ts + ipc.ts, folderPattern.ts, period.ts, sessionCookie.ts
                (no Node/DOM imports — used by both sides)
+mobile/        iPhone app's web UI (Vite + React): connects to the remote API
+               (src/remote.ts), reuses renderer design/ + theme.css + shared/.
+               `npm run mobile:dev` (browser, proxied to the PC API) /
+               `mobile:build`. The Tauri iOS shell is built on a Mac.
+               docs/spec/mobile.md
 sidecar/tsnet/  Go program (tailscale.com/tsnet) bundled as resources/tsnet/
                fc-tsnet[.exe]: the app's own Tailscale device + HTTPS proxy.
                Talks to main over stdin/stdout JSON lines. `go test ./...`

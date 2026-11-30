@@ -1,0 +1,46 @@
+# スマホアプリ（iOS）
+
+PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧とダウンロードの開始・停止を行う iPhone アプリ。
+方式の決定は [ADR 0004](../adr/0004-remote-access.md)、PC 側の API は [remote-api.md](remote-api.md)。
+
+## 構成
+
+- `mobile/`: スマホ用の画面（Vite + React + TypeScript）。ルートの依存パッケージ（React など）をそのまま使う。
+  - デスクトップの部品を流用する: `src/renderer/src/design/`（アイコン・ボタン・サービスのロゴ・文言・投稿データの変換）、
+    `src/renderer/src/theme.css`（色や余白の定義）、`src/shared/`（型と API の約束事）。
+    画面そのものはスマホの幅と指での操作に合わせて `mobile/src/screens/` に作る。
+  - 文言はデスクトップと同じ表（`design/i18n.ts`・`design/locales/zh-CN.ts`）に `m` で始まるキーで入れる。
+- iOS アプリの殻（Tauri 2、`mobile/src-tauri/`）は Mac で作る（下の「Mac で行うこと」）。まだ無い。
+
+## 通信
+
+- `mobile/src/remote.ts` の `RemoteClient` が PC の API を呼ぶ。毎回、端末の合言葉を `Authorization` に付ける。
+  結果の中の `/media/...` は、PC の URL を前に付けた絶対 URL に直す（`<img>` / `<video>` がそのまま読める）。
+- アプリの中では Tauri の HTTP プラグイン（`@tauri-apps/plugin-http`）で送る。通信がアプリ本体側から出るので、
+  WebView の別オリジン制限（CORS）を受けない。画像と動画は WebView が PC から直接読む。
+- 接続情報（PC の URL と合言葉）は今は WebView の `localStorage` に保存する（`mobile/src/platform.ts`）。
+  VERIFY: iOS ではアプリのサンドボックス内だが、Tauri の殻を作るときに合言葉を iOS のキーチェーンへ移す。
+
+## 開発（ブラウザで確かめる）
+
+1. PC 側の開発版を起動し、設定の「スマホから使う（Tailscale）」でリモート接続をオンにして、端末を登録する。
+2. リポジトリ直下に `.env.local`（git の管理対象外）を置く。
+
+   ```
+   FC_REMOTE_TARGET=http://127.0.0.1:47823   # PC 側の API（設定のポート）
+   FC_DEV_LOGIN=dev@example.invalid          # 補助プログラムが付けるはずの Tailscale のログイン名
+   ```
+
+3. `npm run mobile:dev` で `http://localhost:5174` を開く。開発サーバーが `/api` と `/media` を PC 側へ中継し、
+   そのとき `Tailscale-User-Login` に `FC_DEV_LOGIN` を付ける。ブラウザの開発者ツールでスマホの幅にして確かめる。
+4. 接続画面の「PC の URL」は開発サーバー自身（`http://localhost:5174`）のままでよい。合言葉は手順 1 で登録したもの。
+
+`npm run mobile:build` で `mobile/dist/` に画面一式を作る（CI でも実行する）。`npm run typecheck` は `mobile/` も含む。
+
+## Mac で行うこと（未着手）
+
+1. Rust と Xcode を入れ、`npm i -D @tauri-apps/cli@2` を追加する。
+2. `mobile/` で Tauri を初期化し（`src-tauri/`）、画面は `mobile/dist`、開発時は `npm run mobile:dev` を使うよう設定する。
+3. `tauri-plugin-http` を入れ、許可する送信先を `https://*.ts.net/*` に限る。
+4. 合言葉をキーチェーンに保存するプラグインを選んで、`platform.ts` の保存先を差し替える。
+5. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。

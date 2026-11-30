@@ -49,6 +49,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build phone app (web part)
+        run: npm run mobile:build
+
   # The Tailscale sidecar (Go) — vet, test, build.
   sidecar:
     runs-on: ubuntu-latest

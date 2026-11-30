@@ -278,6 +278,23 @@ export const ZH_CN: Dict = {
   tsDisconnectConfirm: '要退出 Tailscale 吗？再次使用需要在浏览器中批准',
   tsUnavailable: '找不到 Tailscale 辅助程序。请重新安装应用',
   tsError: '无法连接 Tailscale，正在自动重试',
+  mConnectTitle: '连接到电脑',
+  mConnectDesc:
+    '输入电脑上 fc-downloader 的「设置 → 从手机使用（Tailscale）」中显示的 URL，以及通过「登记设备」生成的口令',
+  mUrl: '电脑的 URL',
+  mToken: '口令',
+  mConnect: '连接',
+  mConnecting: '正在连接…',
+  mErrUrl: '请输入以 https:// 开头的电脑 URL',
+  mErrUnauthorized: '口令错误或此设备已取消登记。请在电脑上重新登记',
+  mErrNetwork: '无法连接到电脑。请确认手机上的 Tailscale 已开启，并且电脑上的应用正在运行',
+  mErrServer: '电脑端出现错误',
+  mConnected: '已连接',
+  mPcVersion: '电脑端应用 v{version}',
+  mDevice: '登记名称：{device}',
+  mRetry: '重试',
+  mDisconnect: '断开连接',
+  mDisconnectConfirm: '要清除此电脑的连接设置吗？再次连接需要口令',
   about: '关于',
   localOnly: '所有处理均在本机完成'
 }

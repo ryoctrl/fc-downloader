@@ -13,6 +13,7 @@
 - [ui-design.md](spec/ui-design.md) — 画面構成・表示言語
 - [security-and-legal.md](spec/security-and-legal.md) — セキュリティと利用前提
 - [remote-api.md](spec/remote-api.md) — スマホアプリ向けのリモート API（Tailscale 経由）
+- [mobile.md](spec/mobile.md) — スマホアプリ（iOS）の構成・開発手順・Mac で行うこと
 
 ## 意思決定記録 (adr/)
 

@@ -1,7 +1,10 @@
 /**
- * Remote access (phone app over Tailscale) settings shared by main and UI.
+ * Remote access (phone app over Tailscale): settings, status and the remote
+ * API's contract, shared by main, the desktop UI and the phone app (mobile/).
  * No Node/Electron/DOM imports.
  */
+import type { IpcEvents } from './ipc'
+import type { DownloadProgress } from './types'
 
 /** Persisted under `AppSettings.remoteAccess`. Absent = off. */
 export interface RemoteAccessSettings {
@@ -79,4 +82,46 @@ export interface RemoteStatus {
   error?: 'portInUse' | 'failed'
   /** The app's Tailscale device. */
   tailscale: TailscaleStatus
+}
+
+/**
+ * Channels callable through the remote API (POST /api/v1/call/<channel>):
+ * browsing the library and starting / stopping / watching downloads. Nothing
+ * that deletes, extracts, changes settings or creators, opens OS dialogs or
+ * shells, or returns secrets (`settings:get` carries zip passwords) is listed.
+ * See docs/spec/remote-api.md.
+ */
+export const REMOTE_CHANNELS = [
+  'services:list',
+  'services:checkAuth',
+  'creators:list',
+  'creators:checkNew',
+  'posts:list',
+  'posts:files',
+  'viewer:tree',
+  'download:start',
+  'download:cancel',
+  'download:status'
+] as const
+
+export type RemoteChannel = (typeof REMOTE_CHANNELS)[number]
+
+/** GET /api/v1/download/snapshot: the latest download state (polled). */
+export interface DownloadSnapshot {
+  /** Running service and the ones waiting after it. */
+  queue: IpcEvents['download:queue']
+  /** Progress of the running (or last) run. */
+  progress: DownloadProgress | null
+  /** Final progress of the last finished run. */
+  done: DownloadProgress | null
+  /** When any of the above last changed (ISO), null before the first event. */
+  updatedAt: string | null
+}
+
+/** GET /api/v1/ping. */
+export interface RemotePing {
+  app: 'fc-downloader'
+  version: string
+  /** Name of the paired device the token belongs to. */
+  device: string
 }
