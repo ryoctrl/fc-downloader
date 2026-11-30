@@ -12,6 +12,7 @@ import { bridge } from '../bridge'
 import { ensurePsdThumb } from '../psdCover'
 import { PsdViewer } from './PsdViewer'
 import { ImageLightbox } from '../components/ImageLightbox'
+import { FitVideo } from '../components/FitVideo'
 
 /** Shared base style for the post action buttons (favorite / open in browser /
  *  open folder) so they're visually consistent (same radius, border, height). */
@@ -526,12 +527,16 @@ function Preview({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {videos.length > 0 && <SectionHeading icon="play" label={L.videos} count={videos.length} />}
       {videos.map((v) => (
-        <video
+        // As large as the preview pane allows in both directions, so a tall
+        // high-resolution video is never cut off below the window.
+        <FitVideo
           key={v.url}
           src={v.url}
           controls
           preload="metadata"
-          style={{ width: '100%', borderRadius: 12, background: '#000', boxShadow: 'var(--shadow-sm)' }}
+          maxWidth="100%"
+          maxHeight="100cqh"
+          style={{ alignSelf: 'center', borderRadius: 12, boxShadow: 'var(--shadow-sm)' }}
         />
       ))}
       {audios.length > 0 && <SectionHeading icon="play" label={L.audios} count={audios.length} />}
@@ -682,7 +687,16 @@ export function PostDetail() {
         </Btn>
       </div>
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        <div style={{ flex: 1, overflow: 'auto', padding: '24px 26px', minWidth: 0 }}>
+        <div
+          style={{
+            flex: 1,
+            overflow: 'auto',
+            padding: '24px 26px',
+            minWidth: 0,
+            // Lets videos size against this pane's visible height (`cqh`).
+            containerType: 'size'
+          }}
+        >
           <Preview
             post={post}
             files={files}
