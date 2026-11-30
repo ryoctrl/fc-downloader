@@ -528,14 +528,15 @@ function Preview({
       {videos.length > 0 && <SectionHeading icon="play" label={L.videos} count={videos.length} />}
       {videos.map((v) => (
         // As large as the preview pane allows in both directions, so a tall
-        // high-resolution video is never cut off below the window.
+        // high-resolution video is never cut off below the window. The height
+        // leaves room for the section heading above the first video.
         <FitVideo
           key={v.url}
           src={v.url}
           controls
           preload="metadata"
           maxWidth="100%"
-          maxHeight="100cqh"
+          maxHeight="calc(100cqh - 40px)"
           style={{ alignSelf: 'center', borderRadius: 12, boxShadow: 'var(--shadow-sm)' }}
         />
       ))}
