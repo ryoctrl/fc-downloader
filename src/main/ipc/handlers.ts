@@ -43,6 +43,7 @@ import { ExtractError, extractZip } from '@main/archive/extract'
 import { checkForUpdate } from '@main/update/check'
 import { isStartupEnabled, setStartupEnabled } from '@main/startup/login-item'
 import { setTrayLabels, syncTray } from '@main/tray/tray'
+import { syncRemoteServer } from '@main/remote'
 import { ensureCreatorAvatar } from '@main/download/avatar'
 
 const engine = new DownloadEngine()
@@ -282,6 +283,7 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
   handle('settings:update', async (patch) => {
     const next = updateSettings(patch)
     if ('closeToTray' in patch) syncTray()
+    if ('remoteAccess' in patch) void syncRemoteServer()
     return next
   })
   handle('settings:pickDownloadRoot', async () => {

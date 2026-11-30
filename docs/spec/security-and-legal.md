@@ -39,6 +39,20 @@
   唯一の例外は起動時の新バージョン確認（`src/main/update/check.ts`）で、GitHub の公開 API
   `repos/ryoctrl/fc-downloader/releases/latest` を読むだけ（利用者の情報は送らない。失敗しても無視する）。
   新バージョンがあれば通知を出すだけで、自動ダウンロード・自動更新はしない。
+- **リモート API（スマホ向け、既定はオフ）**: 利用者が有効にしたときだけ、PC の **127.0.0.1** で HTTP API を
+  待ち受ける。外への公開は利用者が `tailscale serve` で自分の tailnet に対して行い、インターネットには
+  出さない。アプリ自身がデータを外部サーバへ送ることはない（[ADR 0004](../adr/0004-remote-access.md)、
+  [remote-api.md](remote-api.md)）。
+  - 認証: 端末ごとの合言葉（PC には SHA-256 のハッシュだけを保存）と、Serve が付ける
+    `Tailscale-User-Login`（端末の初回利用時の値に固定）の両方を毎回確かめる。同じ PC 上の他の
+    プログラムは利用者ヘッダーを偽れるため、ヘッダーだけには頼らない。
+  - 外から呼べるのは閲覧とダウンロードの開始・停止・進捗確認だけ（許可リスト）。削除・展開・設定・
+    クリエイターの追加と削除・ログイン情報の操作は呼べない。zip のパスワードを含む設定も返さない。
+  - PC の絶対パスは外に出さず、パスは相対で受け取って `realpath` でフォルダ外を拒否する。
+    メディアは 10 分で切れる署名付き URL で配る（鍵は起動ごとに作り直す）。
+  - `Host` ヘッダーを検査し、想定外の名前（DNS の名前を差し替えて別サイトから 127.0.0.1 を狙う攻撃）を拒否する。
+  - Tailscale で HTTPS 証明書を取ると、PC の端末名と tailnet 名が公開の証明書記録
+    （Certificate Transparency）に載る。端末名は個人を特定しない名前にする。
 - **Renderer 隔離**: `contextIsolation: true` / `nodeIntegration: false`。
   renderer は Node / Electron API へ直接触れず、`window.api`（型付き IPC・許可制）経由でのみ
   特権操作を行う。

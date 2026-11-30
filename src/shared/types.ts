@@ -4,6 +4,7 @@
  * consumed from either side.
  */
 import type { PeriodRange } from './period'
+import type { RemoteAccessSettings } from './remote'
 
 /** Stable identifier for a supported support-site service. */
 export type ServiceId = 'fantia' | 'fanbox' | 'patreon' | 'cien'
@@ -229,6 +230,8 @@ export interface AppSettings {
   /** Keep running in the system tray when the window is closed (hide instead
    *  of quitting; quit from the tray menu). Absent = off. */
   closeToTray?: boolean
+  /** Remote API for the phone app over Tailscale (shared/remote.ts). Absent = off. */
+  remoteAccess?: RemoteAccessSettings
 }
 
 /** Tray menu labels in the current UI language, sent by the renderer so every
