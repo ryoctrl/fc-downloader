@@ -99,6 +99,19 @@ Reopen the window from the tray icon. To quit the app, choose "Quit" from the tr
 
 > Files are saved to "Documents / fc-downloader" by default (changeable in Settings).
 
+#### 4. Use from your phone (Tailscale, optional)
+
+From your own phone connected with [Tailscale](https://tailscale.com/), you can browse the library and start or stop downloads.
+It is off by default and never exposed to the internet.
+
+1. Install Tailscale on the PC and the phone and sign in with the same account.
+2. In Settings → "Use from your phone (Tailscale)", turn on **Enable remote access**.
+3. Run the `tailscale serve …` command shown there once on the PC (it is published over HTTPS to your own Tailscale devices only).
+4. Click **Pair device** to issue a token, and enter it in the phone app together with the PC URL (`https://<PC machine name>.<tailnet name>.ts.net`). The token is shown only once.
+
+> Getting an HTTPS certificate with Tailscale publishes the PC's machine name in public certificate logs. Use a machine name that doesn't identify you.
+> Use "Unpair" to stop a device you no longer use from connecting.
+
 ---
 
 ## Supported sites

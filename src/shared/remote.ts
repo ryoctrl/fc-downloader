@@ -17,6 +17,27 @@ export function isValidRemotePort(port: unknown): port is number {
   return typeof port === 'number' && Number.isInteger(port) && port >= 1024 && port <= 65535
 }
 
+/** A paired device as shown to the user (never includes its token). */
+export interface RemoteDeviceInfo {
+  id: string
+  name: string
+  createdAt: string
+  /** Tailscale login bound on the device's first use; absent until then. */
+  login?: string
+  lastUsedAt?: string
+}
+
+/** Result of pairing a device: the token is shown to the user exactly once. */
+export interface RemoteDevicePairing {
+  device: RemoteDeviceInfo
+  token: string
+}
+
+/** The command the user runs once on the PC to publish the API to their tailnet. */
+export function tailscaleServeCommand(port: number): string {
+  return `tailscale serve --bg --https=443 http://127.0.0.1:${port}`
+}
+
 /** Whether the remote API is running, and why not when it should be. */
 export interface RemoteStatus {
   running: boolean

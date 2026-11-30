@@ -5,7 +5,7 @@
  */
 import { join, normalize, relative } from 'node:path'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
-import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
+import { clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { IpcApi, IpcChannel } from '@shared/ipc'
 import { emitMainEvent, onMainEvent } from './events'
@@ -43,7 +43,7 @@ import { ExtractError, extractZip } from '@main/archive/extract'
 import { checkForUpdate } from '@main/update/check'
 import { isStartupEnabled, setStartupEnabled } from '@main/startup/login-item'
 import { setTrayLabels, syncTray } from '@main/tray/tray'
-import { syncRemoteServer } from '@main/remote'
+import { getDeviceStore, syncRemoteServer } from '@main/remote'
 import { ensureCreatorAvatar } from '@main/download/avatar'
 
 const engine = new DownloadEngine()
@@ -401,6 +401,19 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
   handle('app:getStartupEnabled', async () => isStartupEnabled())
   handle('app:setStartupEnabled', async (enabled) => setStartupEnabled(enabled))
   handle('app:setTrayLabels', async (labels) => setTrayLabels(labels))
+  handle('app:copyText', async (text) => {
+    if (typeof text === 'string') clipboard.writeText(text.slice(0, 10_000))
+  })
+
+  // Remote API (phone app over Tailscale). Pairing/revoking is only possible
+  // from this window — none of these are remote channels.
+  handle('remote:status', async () => syncRemoteServer())
+  handle('remote:listDevices', async () => getDeviceStore()?.list() ?? [])
+  handle('remote:createDevice', async (name) => {
+    const store = getDeviceStore()
+    return store ? store.create(typeof name === 'string' ? name : '') : null
+  })
+  handle('remote:revokeDevice', async (id) => getDeviceStore()?.revoke(String(id)) ?? false)
 
   handle('library:backfillAvatars', async () => {
     const missing = creatorsMissingIcon()

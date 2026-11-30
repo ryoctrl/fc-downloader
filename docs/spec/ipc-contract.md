@@ -59,6 +59,14 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `app:getStartupEnabled` | — | `boolean` | ログイン時の自動起動の状態 |
 | `app:setStartupEnabled` | `enabled` | `boolean` | 自動起動の切り替え |
 | `app:setTrayLabels` | `labels` | `void` | トレイのメニュー文言を現在の表示言語で渡す（受け取るまでトレイは作らない） |
+| `app:copyText` | `text` | `void` | クリップボードへコピー（`tailscale serve` のコマンド、端末の合言葉） |
+| `remote:status` | — | `RemoteStatus` | リモート API の状態（実行中の開始・停止が終わってから返す） |
+| `remote:listDevices` | — | `RemoteDeviceInfo[]` | 登録した端末（合言葉は含まない） |
+| `remote:createDevice` | `name` | `RemoteDevicePairing \| null` | 端末を登録。合言葉は結果にだけ入る（保存はハッシュのみ） |
+| `remote:revokeDevice` | `id` | `boolean` | 端末の登録を解除 |
+
+`remote:*` と `app:copyText` はアプリのウィンドウからだけ呼べる。リモート API から呼べるチャネルは
+[remote-api.md](remote-api.md) の許可リストに限る。
 | `shell:openExternal` | `url` | `void` | http(s) URL を既定のブラウザで開く |
 | `window:pinBounds` | — | `void` | WebView 表示前のウィンドウ位置を記録（スナップ解除の復元用） |
 

@@ -8,16 +8,9 @@
  */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import type { RemoteDeviceInfo, RemoteDevicePairing } from '@shared/remote'
 
-/** A paired device as shown to the user (never includes the token or hash). */
-export interface RemoteDeviceInfo {
-  id: string
-  name: string
-  createdAt: string
-  /** Tailscale login bound on first use; absent until then. */
-  login?: string
-  lastUsedAt?: string
-}
+export type { RemoteDeviceInfo }
 
 interface StoredDevice extends RemoteDeviceInfo {
   tokenHash: string
@@ -60,7 +53,7 @@ export class DeviceStore {
   }
 
   /** Pair a new device. The returned token is the only copy — show it once. */
-  create(name: string): { device: RemoteDeviceInfo; token: string } {
+  create(name: string): RemoteDevicePairing {
     const clean = name.trim().slice(0, MAX_NAME) || 'device'
     const token = randomBytes(32).toString('base64url')
     const device: StoredDevice = {
