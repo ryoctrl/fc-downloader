@@ -902,7 +902,12 @@ export function LibraryScreen() {
               </div>
             </div>
           ) : view === 'images' ? (
-            <LibraryImages posts={posts} />
+            // A new selection starts a fresh gallery; a reload of the same one
+            // (a download in progress) keeps it — see LibraryImages.
+            <LibraryImages
+              key={JSON.stringify([node ?? null, status, type, q.trim().toLowerCase(), sortDesc])}
+              posts={posts}
+            />
           ) : view === 'grid' ? (
             <div
               style={{
