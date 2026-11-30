@@ -2,7 +2,7 @@
  * Paired devices for the remote API. Each device gets a random token shown to
  * the user once; only its SHA-256 hash is stored. A request is accepted when
  * its token matches a device AND the Tailscale login (the `Tailscale-User-Login`
- * header added by `tailscale serve`) matches the one bound to that device —
+ * header set by the tsnet sidecar from WhoIs) matches the one bound to that device —
  * bound on the device's first use, and shown in Settings so the user can check
  * it. Persisted as JSON next to settings.json. No Electron imports.
  */

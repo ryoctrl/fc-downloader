@@ -7,12 +7,18 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 
 - 設定 `AppSettings.remoteAccess`（`{ enabled, port }`、既定はオフ、既定ポート 47823）が有効のときだけ、
   **127.0.0.1:<port>** で待ち受ける。
-- 利用者が PC で次を実行し、自分の tailnet にだけ HTTPS で公開する（`--bg` で再起動後も残る）。
-
-  ```
-  tailscale serve --bg --https=443 http://127.0.0.1:47823
-  ```
-
+- 同時に、同梱の補助プログラム `fc-tsnet`（`sidecar/tsnet/`、Go、`tailscale.com/tsnet`）を起動する。
+  補助プログラムは利用者の tailnet に端末「fc-downloader」として参加し、tailnet からの HTTPS（443）だけを
+  受けて `127.0.0.1:<port>` へ中継する。PC に Tailscale を入れる必要はない。
+  - 初回は承認が必要。補助プログラムが承認 URL（`https://login.tailscale.com/...`）を報告し、設定画面の
+    「ブラウザで承認」で開く。端末の鍵は userData の `tailscale/` に保存され、次回からは承認なしで参加する。
+  - tailnet で MagicDNS と HTTPS 証明書が有効でないと HTTPS を受けられない。その間は設定画面に案内を出す。
+  - 中継時に、クライアントが送った `Tailscale-*` ヘッダーをすべて捨て、接続元を Tailscale に問い合わせた
+    結果（WhoIs）のログイン名を `Tailscale-User-Login` に入れる。タグ付きの端末（人ではないサーバー）は 401。
+  - スマホで使う URL は `https://<端末の MagicDNS 名>`（例: `https://fc-downloader.<tailnet 名>.ts.net`）。
+    設定画面に表示する。
+- 補助プログラムと main の間は標準入出力の JSON 行でやり取りする（状態の報告、`login` / `logout` の指示）。
+  main が終了して入力が閉じると、補助プログラムも終了する。
 - `Host` ヘッダーは `127.0.0.1` / `localhost` / `*.ts.net` だけを受け付ける（それ以外は 421）。
 
 ## 認証
@@ -24,8 +30,8 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 
 失敗時は 401（`/media` の署名不正・期限切れは 403）。合言葉は PC に SHA-256 のハッシュだけを保存する
 （userData の `remote-devices.json`）。端末の登録と解除は PC の設定画面（「スマホから使う（Tailscale）」）
-からだけ行える。登録時に合言葉を一度だけ表示し、スマホのアプリには PC の URL
-（`https://<PC の端末名>.<tailnet 名>.ts.net`）と一緒に入力する。
+からだけ行える。登録時に合言葉を一度だけ表示し、スマホのアプリには設定画面に表示される URL
+（`https://fc-downloader.<tailnet 名>.ts.net`）と一緒に入力する。
 
 ## パスと URL の扱い
 

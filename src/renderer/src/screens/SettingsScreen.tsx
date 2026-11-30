@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import {
   DEFAULT_REMOTE_PORT,
   isValidRemotePort,
-  tailscaleServeCommand,
+  TAILSCALE_ADMIN_DNS_URL,
   type RemoteAccessSettings,
   type RemoteDeviceInfo,
   type RemoteDevicePairing,
@@ -258,18 +258,19 @@ const monoBox: CSSProperties = {
 
 /**
  * Remote access for the phone app over Tailscale (docs/spec/remote-api.md):
- * on/off and port, the `tailscale serve` command to run once, and pairing /
- * unpairing devices. A new device's token is shown exactly once.
+ * on/off and port, the app's own Tailscale device (approve it in the browser,
+ * the URL to enter on the phone, disconnect), and pairing / unpairing phones.
+ * A new device's token is shown exactly once.
  */
 function RemoteAccessCard() {
   const { L } = useApp()
   const [cfg, setCfg] = useState<RemoteAccessSettings>({ enabled: false, port: DEFAULT_REMOTE_PORT })
-  const [status, setStatus] = useState<RemoteStatus>({ running: false })
+  const [status, setStatus] = useState<RemoteStatus>({ running: false, tailscale: { state: 'off' } })
   const [portDraft, setPortDraft] = useState<string | null>(null)
   const [devices, setDevices] = useState<RemoteDeviceInfo[]>([])
   const [newName, setNewName] = useState('')
   const [pairing, setPairing] = useState<RemoteDevicePairing | null>(null)
-  const [copied, setCopied] = useState<'cmd' | 'token' | null>(null)
+  const [copied, setCopied] = useState<'url' | 'token' | null>(null)
 
   const refresh = (): void => {
     void bridge.remoteStatus().then(setStatus)
@@ -280,9 +281,14 @@ function RemoteAccessCard() {
       if (s?.remoteAccess) setCfg(s.remoteAccess)
     })
     refresh()
-    // Keep "last used" and the status current while the screen is open.
+    // Tailscale state changes (login approved, HTTPS up) arrive as events;
+    // the timer keeps "last used" current while the screen is open.
+    const off = bridge.onRemoteStatus(setStatus)
     const timer = setInterval(refresh, 5000)
-    return () => clearInterval(timer)
+    return () => {
+      off()
+      clearInterval(timer)
+    }
   }, [])
 
   const save = (next: RemoteAccessSettings): void => {
@@ -300,7 +306,7 @@ function RemoteAccessCard() {
     setPortDraft(null)
     if (n !== cfg.port) save({ ...cfg, port: n })
   }
-  const copy = (text: string, what: 'cmd' | 'token'): void => {
+  const copy = (text: string, what: 'url' | 'token'): void => {
     void bridge.copyText(text).then(() => {
       setCopied(what)
       setTimeout(() => setCopied((c) => (c === what ? null : c)), 1500)
@@ -330,7 +336,29 @@ function RemoteAccessCard() {
           ? L.remoteStatusFailed
           : L.remoteStatusStarting
   const statusColor = !cfg.enabled ? 'var(--text-3)' : status.running ? 'var(--ok)' : status.error ? 'var(--warn)' : 'var(--text-3)'
-  const command = tailscaleServeCommand(cfg.port)
+
+  const ts = status.tailscale
+  const phoneUrl = ts.state === 'running' && ts.dnsName ? `https://${ts.dnsName}` : null
+  const tsText: Record<typeof ts.state, string> = {
+    off: L.tsOff,
+    unavailable: L.tsUnavailable,
+    starting: L.tsStarting,
+    needsLogin: L.tsNeedsLogin,
+    needsApproval: L.tsNeedsApproval,
+    needsHttps: L.tsNeedsHttps,
+    running: L.tsRunning.replace('{name}', () => ts.dnsName ?? ''),
+    error: L.tsError
+  }
+  const tsColor =
+    ts.state === 'running'
+      ? 'var(--ok)'
+      : ts.state === 'off' || ts.state === 'starting'
+        ? 'var(--text-3)'
+        : 'var(--warn)'
+  const disconnect = (): void => {
+    if (!window.confirm(L.tsDisconnectConfirm)) return
+    void bridge.tailscaleLogout()
+  }
 
   return (
     <SettingsCard title={L.remoteTitle} desc={L.remoteDesc}>
@@ -354,16 +382,41 @@ function RemoteAccessCard() {
         </div>
       </Setting>
       <div style={{ padding: '13px 0', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>{L.remoteServe}</div>
-        <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2, lineHeight: 1.55 }}>
-          {L.remoteServeHint}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-          <input readOnly value={command} onFocus={(e) => e.currentTarget.select()} style={monoBox} />
-          <Btn size="sm" variant="ghost" icon={copied === 'cmd' ? 'check' : 'file'} onClick={() => copy(command, 'cmd')}>
-            {copied === 'cmd' ? L.remoteCopied : L.remoteCopy}
-          </Btn>
-        </div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>{L.tsTitle}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2, lineHeight: 1.55 }}>{L.tsHint}</div>
+        <div style={{ fontSize: 12, color: tsColor, marginTop: 8, lineHeight: 1.55 }}>{tsText[ts.state]}</div>
+        {ts.state === 'needsLogin' && (
+          <div style={{ marginTop: 8 }}>
+            <Btn size="sm" variant="solid" icon="external" onClick={() => void bridge.tailscaleLogin()}>
+              {L.tsApprove}
+            </Btn>
+          </div>
+        )}
+        {ts.state === 'needsHttps' && (
+          <div style={{ marginTop: 8 }}>
+            <Btn size="sm" variant="ghost" icon="external" onClick={() => void bridge.openExternal(TAILSCALE_ADMIN_DNS_URL)}>
+              {L.tsOpenAdmin}
+            </Btn>
+          </div>
+        )}
+        {phoneUrl && (
+          <>
+            <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 10 }}>{L.tsUrlLabel}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <input readOnly value={phoneUrl} onFocus={(e) => e.currentTarget.select()} style={monoBox} />
+              <Btn size="sm" variant="ghost" icon={copied === 'url' ? 'check' : 'file'} onClick={() => copy(phoneUrl, 'url')}>
+                {copied === 'url' ? L.remoteCopied : L.remoteCopy}
+              </Btn>
+            </div>
+          </>
+        )}
+        {(ts.state === 'running' || ts.state === 'needsHttps' || ts.state === 'needsApproval') && (
+          <div style={{ marginTop: 8 }}>
+            <Btn size="sm" variant="ghost" icon="x" onClick={disconnect}>
+              {L.tsDisconnect}
+            </Btn>
+          </div>
+        )}
       </div>
       <div style={{ padding: '13px 0 2px' }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>{L.remoteDevices}</div>
