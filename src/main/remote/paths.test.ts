@@ -60,6 +60,12 @@ describe('isInside', () => {
     expect(isInside('/Root', '/root/x', 'linux')).toBe(false)
   })
 
+  it("uses the given platform's separator, whatever OS runs this", () => {
+    expect(isInside('C:\\Root', 'C:\\Root\\x', 'win32')).toBe(true)
+    expect(isInside('/Root', '/Root/x', 'linux')).toBe(true)
+    expect(isInside('/Root', '/Root/x', 'darwin')).toBe(true)
+  })
+
   it('does not treat a sibling with the same prefix as inside', () => {
     expect(isInside(`${sep}root`, `${sep}root-other${sep}x`)).toBe(false)
     expect(isInside(`${sep}root`, `${sep}root`)).toBe(true)

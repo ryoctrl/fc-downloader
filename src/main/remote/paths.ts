@@ -6,18 +6,20 @@
  * containment check ignores case on Windows. No Electron imports.
  */
 import { realpath } from 'node:fs/promises'
-import { isAbsolute, join, relative, sep } from 'node:path'
+import { isAbsolute, join, posix, relative, sep, win32 } from 'node:path'
 
-/** `target` is `root` itself or inside it (both already real, absolute). */
+/** `target` is `root` itself or inside it (both already real, absolute), with
+ *  the separator and case rules of `platform` (case-insensitive on Windows). */
 export function isInside(
   root: string,
   target: string,
   platform: NodeJS.Platform = process.platform
 ): boolean {
+  const s = platform === 'win32' ? win32.sep : posix.sep
   const fold = (p: string): string => (platform === 'win32' ? p.toLowerCase() : p)
-  const r = fold(root.endsWith(sep) ? root.slice(0, -1) : root)
+  const r = fold(root.endsWith(s) ? root.slice(0, -1) : root)
   const t = fold(target)
-  return t === r || t.startsWith(r + sep)
+  return t === r || t.startsWith(r + s)
 }
 
 /** Root-relative form of an absolute path under the root (forward slashes), or
