@@ -1,22 +1,13 @@
-/* Downloaded posts on the PC: filter by service / creator / text, newest first.
- * Cards follow the desktop library's PostCard. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+/* Downloaded posts on the PC (the library tab, or only the favorites): filter
+ * by service / creator / text, newest first. Cards follow the desktop
+ * library's PostCard. */
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { FC, fmtSize } from '@renderer/design/data'
 import { Icon } from '@renderer/design/icons'
 import { libraryTotals, type ViewPost } from '@renderer/design/library'
 import { FilterChip, ServiceMark, StatusBadge, Thumb } from '@renderer/design/primitives'
 import type { Dict } from '@renderer/design/types'
-import { errorText } from '../errors'
-import {
-  ALL,
-  creatorsIn,
-  filterPosts,
-  servicesIn,
-  toSortedViewPosts,
-  withWidth,
-  type LibraryFilter
-} from '../library'
-import type { RemoteClient } from '../remote'
+import { ALL, creatorsIn, filterPosts, servicesIn, withWidth, type LibraryFilter } from '../library'
 import { EmptyState, iconButton, Message, Screen } from '../ui'
 
 /** Cards rendered per step of infinite scrolling (large libraries). */
@@ -26,7 +17,17 @@ export function typeIcon(type: ViewPost['type']): string {
   return type === 'video' || type === 'audio' ? 'play' : type === 'file' ? 'file' : 'image'
 }
 
-function PostCard({ post, L, onOpen }: { post: ViewPost; L: Dict; onOpen: () => void }) {
+function PostCard({
+  post,
+  fav,
+  L,
+  onOpen
+}: {
+  post: ViewPost
+  fav: boolean
+  L: Dict
+  onOpen: () => void
+}) {
   return (
     <button
       onClick={onOpen}
@@ -82,6 +83,26 @@ function PostCard({ post, L, onOpen }: { post: ViewPost; L: Dict; onOpen: () => 
           <Icon name={typeIcon(post.type)} size={11} />
           {post.files}
         </span>
+        {fav && (
+          <span
+            aria-label={L.favorited}
+            style={{
+              position: 'absolute',
+              top: 7,
+              left: 7,
+              display: 'grid',
+              placeItems: 'center',
+              width: 24,
+              height: 24,
+              borderRadius: 99,
+              background: 'rgba(20,20,28,.62)',
+              color: 'var(--fav)',
+              backdropFilter: 'blur(4px)'
+            }}
+          >
+            <Icon name="heart" size={13} fill />
+          </span>
+        )}
         <div style={{ position: 'absolute', left: 7, bottom: 7 }}>
           <StatusBadge status={post.status} L={L} />
         </div>
@@ -132,30 +153,28 @@ const chipRow = { display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 2 }
 
 export function LibraryScreen({
   L,
-  client,
+  title,
+  posts,
+  favs,
+  error,
+  empty,
+  onReload,
   onOpen
 }: {
   L: Dict
-  client: RemoteClient
+  title: string
+  /** Null while loading. */
+  posts: ViewPost[] | null
+  favs: Set<string>
+  error?: string
+  /** What to show when there are no posts at all. */
+  empty: { icon: string; text: string }
+  onReload: () => void
   onOpen: (post: ViewPost) => void
 }) {
-  const [posts, setPosts] = useState<ViewPost[] | null>(null)
-  const [error, setError] = useState<string>()
   const [filter, setFilter] = useState<LibraryFilter>(ALL)
   const [shown, setShown] = useState(PAGE)
   const sentinel = useRef<HTMLDivElement>(null)
-
-  const load = useCallback(async () => {
-    setError(undefined)
-    try {
-      setPosts(toSortedViewPosts(await client.call('posts:list')))
-    } catch (err) {
-      setError(errorText(err, L))
-    }
-  }, [client, L])
-  useEffect(() => {
-    void load()
-  }, [load])
 
   const visible = useMemo(() => (posts ? filterPosts(posts, filter) : []), [posts, filter])
   useEffect(() => setShown(PAGE), [filter])
@@ -175,10 +194,10 @@ export function LibraryScreen({
 
   return (
     <Screen
-      title={L.mTabLibrary}
+      title={title}
       sub={posts ? `${totals.posts} ${L.postsUnit} · ${fmtSize(totals.sizeMB)}` : undefined}
       actions={
-        <button aria-label={L.mRefresh} onClick={() => void load()} style={iconButton}>
+        <button aria-label={L.mRefresh} onClick={onReload} style={iconButton}>
           <Icon name="refresh" size={17} />
         </button>
       }
@@ -259,13 +278,15 @@ export function LibraryScreen({
       <div style={{ padding: '8px 14px 18px' }}>
         {error && <Message tone="error">{error}</Message>}
         {!error && !posts && <Message tone="info">{L.mLoading}</Message>}
-        {posts && posts.length === 0 && <EmptyState icon="library">{L.mEmptyLibrary}</EmptyState>}
+        {!error && posts && posts.length === 0 && (
+          <EmptyState icon={empty.icon}>{empty.text}</EmptyState>
+        )}
         {posts && posts.length > 0 && visible.length === 0 && (
           <EmptyState icon="filter">{L.mNoMatch}</EmptyState>
         )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 11 }}>
           {visible.slice(0, shown).map((p) => (
-            <PostCard key={p.key} post={p} L={L} onOpen={() => onOpen(p)} />
+            <PostCard key={p.key} post={p} fav={favs.has(p.key)} L={L} onOpen={() => onOpen(p)} />
           ))}
         </div>
         {shown < visible.length && <div ref={sentinel} style={{ height: 1 }} />}

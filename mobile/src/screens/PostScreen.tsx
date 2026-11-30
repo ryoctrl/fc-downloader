@@ -10,7 +10,7 @@ import type { LibraryFile } from '@shared/types'
 import { errorText } from '../errors'
 import { formatBytes, splitFiles, withWidth } from '../library'
 import type { RemoteClient } from '../remote'
-import { Message, Panel, Screen } from '../ui'
+import { iconButton, Message, Panel, Screen } from '../ui'
 
 function Section({
   label,
@@ -37,15 +37,21 @@ export function PostScreen({
   L,
   client,
   post,
+  fav,
+  onToggleFav,
   onBack
 }: {
   L: Dict
   client: RemoteClient
   post: ViewPost
+  fav: boolean
+  /** Resolves to an error message when the PC refused. */
+  onToggleFav: () => Promise<string | undefined>
   onBack: () => void
 }) {
   const [files, setFiles] = useState<LibraryFile[] | null>(null)
   const [error, setError] = useState<string>()
+  const [favError, setFavError] = useState<string>()
   const [viewer, setViewer] = useState<number | null>(null)
 
   useEffect(() => {
@@ -63,8 +69,39 @@ export function PostScreen({
   const svc = FC.serviceById(post.service)
 
   return (
-    <Screen title={post.title} sub={post.date.replace(/-/g, '/')} onBack={onBack}>
+    <Screen
+      title={post.title}
+      sub={post.date.replace(/-/g, '/')}
+      onBack={onBack}
+      actions={
+        <button
+          aria-label={fav ? L.favorited : L.favorite}
+          aria-pressed={fav}
+          onClick={() => {
+            setFavError(undefined)
+            void onToggleFav().then(setFavError)
+          }}
+          style={{
+            ...iconButton,
+            ...(fav
+              ? {
+                  background: 'var(--fav-tint)',
+                  color: 'var(--fav)',
+                  border: '1px solid transparent'
+                }
+              : {})
+          }}
+        >
+          <Icon name="heart" size={17} fill={fav} />
+        </button>
+      }
+    >
       <div style={{ padding: '14px 14px 26px' }}>
+        {favError && (
+          <div style={{ marginBottom: 12 }}>
+            <Message tone="error">{favError}</Message>
+          </div>
+        )}
         <Panel>
           <div style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.45 }}>{post.title}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>

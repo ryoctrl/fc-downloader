@@ -29,6 +29,7 @@ import { clearSession, importSessionCookie, removeSessionCookie } from '@main/se
 import { normalizeSessionValue, sessionCookieSpec } from '@shared/sessionCookie'
 import { getSettings, updateSettings } from '@main/storage/settings'
 import { buildViewerTree } from '@main/storage/viewer'
+import { getFavorites } from '@main/storage/favorites'
 import {
   creatorsMissingIcon,
   listPosts,
@@ -399,6 +400,21 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
       console.error('[posts] deleteFile failed', err)
       return false
     }
+  })
+
+  // Favorites live on the PC so the phone shares them. Each change is pushed as
+  // an event, so one made on the phone shows up in the window right away.
+  handle('favorites:list', async () => getFavorites().list())
+  handle('favorites:set', async (key, on) => {
+    const keys = getFavorites().set(key, on)
+    emitMainEvent('favorites:changed', keys)
+    return keys
+  })
+  handle('favorites:import', async (keys) => {
+    const before = getFavorites().list().length
+    const after = getFavorites().merge(Array.isArray(keys) ? keys : [])
+    if (after.length !== before) emitMainEvent('favorites:changed', after)
+    return after
   })
 
   handle('library:reconcile', async () => reconcileWithDisk())

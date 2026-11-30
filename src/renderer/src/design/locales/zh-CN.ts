@@ -316,6 +316,7 @@ export const ZH_CN: Dict = {
   mAllCreators: '全部创作者',
   mSearch: '按标题或创作者搜索',
   mEmptyLibrary: '还没有已下载的帖子',
+  mEmptyFavorites: '还没有收藏。打开帖子并点击爱心即可收藏到这里（与电脑上的应用共享）',
   mNoMatch: '没有符合条件的帖子',
   mFiles: '{count} 个文件',
   mAudio: '音频',

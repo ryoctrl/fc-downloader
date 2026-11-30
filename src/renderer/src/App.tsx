@@ -38,7 +38,7 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { isPeriodPrefIncomplete, periodRangeFromPref } from '@shared/period'
 
 const PREFS_KEY = 'fc_prefs'
-const FAVS_KEY = 'fc_favs'
+const LEGACY_FAVS_KEY = 'fc_favs'
 const DL_PREFS_KEY = 'fc_dl_prefs'
 const CREATOR_SEL_KEY = 'fc_creator_sel'
 const ENABLED_KEY = 'fc_enabled_services'
@@ -69,20 +69,15 @@ const DEFAULT_SCHEDULE: ScheduleConfig = { enabled: false, time: '03:00' }
 
 const DEFAULT_DL_PREFS: DownloadPrefs = { image: true, video: true, file: true, skipDup: true }
 
-function loadFavs(): Set<string> {
+/** Favorites the desktop kept in localStorage before they moved to the PC
+ *  (favorites.json, shared with the phone): moved over once, then removed. */
+function loadLegacyFavs(): string[] {
   try {
-    const raw = localStorage.getItem(FAVS_KEY)
-    return new Set(raw ? (JSON.parse(raw) as string[]) : [])
+    const raw = localStorage.getItem(LEGACY_FAVS_KEY)
+    const v: unknown = raw ? JSON.parse(raw) : []
+    return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : []
   } catch {
-    return new Set()
-  }
-}
-
-function persistFavs(favs: Set<string>): void {
-  try {
-    localStorage.setItem(FAVS_KEY, JSON.stringify([...favs]))
-  } catch {
-    /* ignore */
+    return []
   }
 }
 
@@ -209,7 +204,32 @@ export function App() {
     Object.fromEntries(Object.entries(newCache0.current).map(([k, v]) => [k, v?.at ?? 0]))
   )
   const newLoadingRef = useRef<Record<string, boolean>>({})
-  const [favs, setFavs] = useState<Set<string>>(loadFavs)
+  // Shown from the old local copy until the PC's list arrives.
+  const [favs, setFavs] = useState<Set<string>>(() => new Set(loadLegacyFavs()))
+  useEffect(() => {
+    let alive = true
+    const legacy = loadLegacyFavs()
+    const first = legacy.length > 0 ? bridge.importFavorites(legacy) : bridge.listFavorites()
+    first
+      .then((keys) => {
+        if (!keys) return // no backend (browser preview): keep the local copy
+        if (legacy.length > 0) {
+          try {
+            localStorage.removeItem(LEGACY_FAVS_KEY)
+          } catch {
+            /* ignore */
+          }
+        }
+        if (alive) setFavs(new Set(keys))
+      })
+      .catch((err) => console.error('[favorites] load failed', err))
+    // Changes made on the phone (and echoes of our own).
+    const off = bridge.onFavoritesChanged((keys) => setFavs(new Set(keys)))
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
   const [rawPosts, setRawPosts] = useState<LibraryPost[]>([])
   const posts = useMemo(() => rawPosts.map(toViewPost), [rawPosts])
   // PSD-only posts have no cover of their own — render one from the PSD's
@@ -560,14 +580,22 @@ export function App() {
   }
 
   const actions: AppActions = {
-    toggleFav: (key) =>
+    toggleFav: (key) => {
+      const on = !favs.has(key)
       setFavs((s) => {
         const n = new Set(s)
-        if (n.has(key)) n.delete(key)
-        else n.add(key)
-        persistFavs(n)
+        if (on) n.add(key)
+        else n.delete(key)
         return n
-      }),
+      })
+      bridge
+        .setFavorite(key, on)
+        .then((keys) => keys && setFavs(new Set(keys)))
+        .catch((err) => {
+          console.error('[favorites] save failed', err)
+          void bridge.listFavorites().then((keys) => keys && setFavs(new Set(keys)))
+        })
+    },
     reloadPosts,
     recheckAuth: (id) => {
       void bridge.checkAuth(id).then((ok) => setLogins((s) => ({ ...s, [id]: ok })))

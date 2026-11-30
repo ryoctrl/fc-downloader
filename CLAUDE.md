@@ -35,6 +35,7 @@ src/
                throttle.ts (per-service politeness gap)
     download/  Download engine (enumerate -> dedup -> fetch w/ concurrency)
     storage/   layout.ts (paths/dedup key), db.ts (JSON ledger), settings.ts,
+               favorites.ts (favorite posts, shared with the phone app),
                viewer.ts, files.ts, thumbnails.ts, serve-file.ts (file
                responses shared by fcfile:// and the remote API)
     archive/   zip extraction (incl. ZipCrypto passwords)

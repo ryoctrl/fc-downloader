@@ -1,7 +1,13 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createMediaSigner } from './sign'
-import { BadRequest, isRemoteChannel, sanitizeDownloadOptions, toRemoteResult } from './translate'
+import {
+  BadRequest,
+  isRemoteChannel,
+  prepareArgs,
+  sanitizeDownloadOptions,
+  toRemoteResult
+} from './translate'
 
 const root = join(process.cwd(), 'remote-root')
 const signer = createMediaSigner(Buffer.alloc(32, 1), () => 0)
@@ -14,10 +20,12 @@ const OPTIONS = {
 }
 
 describe('remote channel allowlist', () => {
-  it('allows browsing and download control only', () => {
+  it('allows browsing, favorites and download control only', () => {
     for (const c of [
       'posts:list',
       'posts:files',
+      'favorites:list',
+      'favorites:set',
       'download:start',
       'download:cancel',
       'download:status'
@@ -35,9 +43,33 @@ describe('remote channel allowlist', () => {
       'viewer:openPath',
       'services:clearSession',
       'services:importSessionCookie',
-      'psd:read'
+      'psd:read',
+      'favorites:import'
     ]) {
       expect(isRemoteChannel(c)).toBe(false)
+    }
+  })
+})
+
+describe('favorites:set arguments', () => {
+  it('passes a post key and a boolean through', async () => {
+    expect(await prepareArgs('favorites:set', ['fanbox/creator-1/1001', true], root)).toEqual([
+      'fanbox/creator-1/1001',
+      true
+    ])
+  })
+
+  it('rejects malformed keys and non-boolean flags', async () => {
+    for (const args of [
+      ['fanbox/creator-1', true],
+      ['fanbox//1001', true],
+      ['fanbox/creator-1/1001' + String.fromCharCode(10), true],
+      ['x'.repeat(600) + '/a/b', true],
+      [42, true],
+      ['fanbox/creator-1/1001', 'yes'],
+      ['fanbox/creator-1/1001']
+    ]) {
+      await expect(prepareArgs('favorites:set', args, root)).rejects.toBeInstanceOf(BadRequest)
     }
   })
 })

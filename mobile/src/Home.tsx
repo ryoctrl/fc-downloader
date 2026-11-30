@@ -1,5 +1,6 @@
-/* The connected app: bottom tabs (library, downloads, connection) and the post screen. */
-import { useState } from 'react'
+/* The connected app: bottom tabs (library, favorites, downloads, connection)
+ * and the post screen. */
+import { useMemo, useState } from 'react'
 import { Icon } from '@renderer/design/icons'
 import type { ViewPost } from '@renderer/design/library'
 import type { Dict } from '@renderer/design/types'
@@ -9,12 +10,14 @@ import { ConnectionScreen } from './screens/ConnectionScreen'
 import { DownloadsScreen } from './screens/DownloadsScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
 import { PostScreen } from './screens/PostScreen'
+import { useLibrary } from './useLibrary'
 
-export type Tab = 'library' | 'downloads' | 'connection'
+export type Tab = 'library' | 'favorites' | 'downloads' | 'connection'
 
 function TabBar({ L, tab, onChange }: { L: Dict; tab: Tab; onChange: (t: Tab) => void }) {
   const items: [Tab, string, string][] = [
     ['library', 'library', L.mTabLibrary],
+    ['favorites', 'heart', L.favorites],
     ['downloads', 'download', L.mTabDownloads],
     ['connection', 'link', L.mTabConnection]
   ]
@@ -96,16 +99,56 @@ export function Home({
 }) {
   const [tab, setTab] = useState<Tab>('library')
   const [post, setPost] = useState<ViewPost | null>(null)
+  const lib = useLibrary(client, L)
+  const favPosts = useMemo(
+    () => (lib.posts ? lib.posts.filter((p) => lib.favs.has(p.key)) : null),
+    [lib.posts, lib.favs]
+  )
+  const listTab = tab === 'library' || tab === 'favorites'
+
+  const changeTab = (t: Tab): void => {
+    // Pick up favorites changed on the PC since the list was loaded.
+    if (t === 'favorites') void lib.reloadFavs()
+    setTab(t)
+  }
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-        {/* Kept mounted so the list keeps its filter and scroll position. */}
+        {/* Kept mounted so each list keeps its filter and scroll position. */}
         <div style={{ height: '100%', display: tab === 'library' && !post ? 'block' : 'none' }}>
-          <LibraryScreen L={L} client={client} onOpen={setPost} />
+          <LibraryScreen
+            L={L}
+            title={L.mTabLibrary}
+            posts={lib.posts}
+            favs={lib.favs}
+            error={lib.error}
+            empty={{ icon: 'library', text: L.mEmptyLibrary }}
+            onReload={() => void lib.reload()}
+            onOpen={setPost}
+          />
         </div>
-        {tab === 'library' && post && (
-          <PostScreen L={L} client={client} post={post} onBack={() => setPost(null)} />
+        <div style={{ height: '100%', display: tab === 'favorites' && !post ? 'block' : 'none' }}>
+          <LibraryScreen
+            L={L}
+            title={L.favorites}
+            posts={favPosts}
+            favs={lib.favs}
+            error={lib.error}
+            empty={{ icon: 'heart', text: L.mEmptyFavorites }}
+            onReload={() => void lib.reload()}
+            onOpen={setPost}
+          />
+        </div>
+        {listTab && post && (
+          <PostScreen
+            L={L}
+            client={client}
+            post={post}
+            fav={lib.favs.has(post.key)}
+            onToggleFav={() => lib.toggleFav(post.key)}
+            onBack={() => setPost(null)}
+          />
         )}
         {/* Mounted while connected; it polls the PC only while visible. */}
         <div style={{ height: '100%', display: tab === 'downloads' ? 'block' : 'none' }}>
@@ -120,7 +163,7 @@ export function Home({
           />
         )}
       </div>
-      {!post && <TabBar L={L} tab={tab} onChange={setTab} />}
+      {!post && <TabBar L={L} tab={tab} onChange={changeTab} />}
     </div>
   )
 }

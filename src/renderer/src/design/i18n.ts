@@ -316,6 +316,8 @@ export const LANG: Record<Lang, Dict> = {
     mAllCreators: 'すべてのクリエイター',
     mSearch: 'タイトル・クリエイターで検索',
     mEmptyLibrary: 'まだダウンロードした投稿がありません',
+    mEmptyFavorites:
+      'お気に入りはまだありません。投稿を開いてハートを押すと、ここに並びます（PC のアプリと共有されます）',
     mNoMatch: '条件に合う投稿がありません',
     mFiles: '{count} ファイル',
     mAudio: '音声',
@@ -656,6 +658,8 @@ export const LANG: Record<Lang, Dict> = {
     mAllCreators: 'All creators',
     mSearch: 'Search titles and creators',
     mEmptyLibrary: 'No downloaded posts yet',
+    mEmptyFavorites:
+      'No favorites yet. Open a post and tap the heart to keep it here (shared with the PC app)',
     mNoMatch: 'No posts match',
     mFiles: '{count} files',
     mAudio: 'Audio',
