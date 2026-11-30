@@ -106,6 +106,12 @@ export interface FanboxListingItem {
   id: string
   isRestricted?: boolean
   publishedDatetime?: string
+  /**
+   * Verified against the public API (2026-11-30): `cover_image` is the post's
+   * own cover — the same picture as post.info's `coverImageUrl`; `post_image`
+   * is one of the post's content images; null when there is neither.
+   */
+  cover?: { type?: string; url?: string } | null
 }
 
 /** VERIFY: subset of the api.fanbox.cc `post.info` response body. */
@@ -144,6 +150,7 @@ export interface RawFanboxPost {
   /** ISO-8601, e.g. "2025-06-01T12:00:00+09:00". */
   publishedDatetime: string
   type: string // 'image' | 'file' | 'article' | 'text' | 'video' | ...
+  /** The post's cover, a resized rendition (verified 2026-11-30); null if none. */
   coverImageUrl?: string | null
   /** null when the viewer is not entitled to the post (restricted tier). */
   body: RawFanboxBody | null
@@ -176,6 +183,48 @@ function fileEntry(f: RawFanboxFile): PostFile {
     url: f.url,
     sizeBytes: f.size
   }
+}
+
+function extFromUrl(url: string): string {
+  const path = url.split('?')[0]
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(dot) : '.jpg'
+}
+
+/**
+ * Cover URLs point at a resized rendition (`/c/1200x630_90_a2_g5/fanbox/…`);
+ * the same path without that size segment is the uploaded original (verified
+ * against pximg, 2026-11-30).
+ */
+export function originalCoverUrl(url: string): string {
+  return url.replace(/\/c\/[0-9a-z_]+\//i, '/')
+}
+
+/**
+ * The post's cover as a downloadable image. It is not part of the body (a
+ * video or file post often has no other picture), so without it such a post
+ * has no thumbnail in the library. Listed first so it becomes the cover there.
+ */
+export function coverFile(postId: string, coverUrl: string | null | undefined): PostFile | null {
+  if (typeof coverUrl !== 'string' || !coverUrl) return null
+  const url = originalCoverUrl(coverUrl)
+  return { fileId: `cover-${postId}`, kind: 'image', name: `cover${extFromUrl(url)}`, url }
+}
+
+/**
+ * A post downloaded before covers were collected is skipped from the ledger
+ * (no post.info call), so it would never get one. Add the cover from the
+ * listing to such a post — only when it has no image at all, i.e. no
+ * thumbnail; posts with images keep using their first image and are not sent
+ * back for thousands of extra downloads. The engine then fetches just the
+ * cover, with the same id, name and URL the post.info path would use.
+ */
+export function withListingCover(stub: Post, item: FanboxListingItem): Post {
+  if (item.cover?.type !== 'cover_image') return stub
+  if (stub.files.some((f) => f.kind === 'image')) return stub
+  const cover = coverFile(item.id, item.cover.url)
+  return cover ? { ...stub, files: [cover, ...stub.files] } : stub
 }
 
 /** Collect downloadable files from a body, preserving article block order. */
@@ -228,6 +277,8 @@ export function normalizePost(raw: RawFanboxPost): Post | null {
   if (!raw.body) return null
   const postedAt = new Date(raw.publishedDatetime).toISOString()
   const { year, month } = toLocationParts(postedAt)
+  const cover = coverFile(raw.id, raw.coverImageUrl)
+  const files = collectFiles(raw.body)
   return {
     serviceId: 'fanbox',
     creatorId: raw.creatorId,
@@ -237,6 +288,6 @@ export function normalizePost(raw: RawFanboxPost): Post | null {
     year,
     month,
     url: webPostUrl('fanbox', raw.creatorId, raw.id),
-    files: collectFiles(raw.body)
+    files: cover ? [cover, ...files] : files
   }
 }

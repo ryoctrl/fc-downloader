@@ -95,6 +95,11 @@ UI・エンジン・ストレージ側の変更は不要。
 - 新着（`recentPosts`）: `post.listHome`。
 - 正規化: image / file / article（blocks + imageMap/fileMap、順序保持）に対応。拡張子で video/audio/file を判別。
   body が null（権限なし）の投稿は skip。`normalize.test.ts` にフィクスチャテストあり。
+- カバー画像: `post.info` の `coverImageUrl`（縮小版 `/c/1200x630_90_a2_g5/…`）から `/c/<サイズ>/` を除いた
+  原寸を `cover.<拡張子>` として先頭に収集し、ライブラリのサムネイルにする（動画・ファイルだけの投稿にも付く）。
+  台帳の高速パスで `post.info` を呼ばない既存投稿は、画像を 1 枚も持たない場合だけ、一覧（`post.listCreator`）の
+  `cover`（`type: 'cover_image'` のもの。`post_image` は本文画像の流用なので除外）から同じファイルを補う。
+  公開 API で形と原寸 URL の取得（HTTP 200）を確認済み（2026-11-30）。
 - 未確認点はコード中 `VERIFY:`。実アカウントでレスポンスを保存し、フィクスチャ化して確定する。
 
 ### ci-en（実装・**実サイト検証済み** 2026-06-08）

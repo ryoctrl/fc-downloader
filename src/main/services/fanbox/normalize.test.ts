@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import type { Post } from '@shared/types'
 import {
   collectDownloadableCreators,
   collectFiles,
+  coverFile,
   extractPageItems,
   extractPageUrls,
   extractRawPost,
   normalizePost,
+  originalCoverUrl,
+  withListingCover,
   type RawFanboxPost
 } from './normalize'
 
@@ -168,6 +172,72 @@ describe('normalizePost', () => {
       body: { images: [{ id: 'x', extension: 'png', originalUrl: '' }] }
     }
     expect(collectFiles(raw.body!)).toHaveLength(0)
+  })
+})
+
+// Synthetic pximg-style URLs (resized rendition / original), no real post data.
+const SIZED = 'https://pixiv.example.invalid/c/1200x630_90_a2_g5/fanbox/public/images/post/77/cover/demohash.jpeg'
+const ORIGINAL = 'https://pixiv.example.invalid/fanbox/public/images/post/77/cover/demohash.jpeg'
+
+describe('post cover', () => {
+  it('maps a resized cover URL to the original', () => {
+    expect(originalCoverUrl(SIZED)).toBe(ORIGINAL)
+    expect(originalCoverUrl(ORIGINAL)).toBe(ORIGINAL)
+  })
+
+  it('downloads the cover first, so a video post gets a thumbnail', () => {
+    const raw: RawFanboxPost = {
+      ...base,
+      id: '77',
+      title: 'clip',
+      type: 'file',
+      coverImageUrl: SIZED,
+      body: { files: [{ id: 'f1', name: 'clip', extension: 'mp4', url: 'https://x/f1' }] }
+    }
+    expect(normalizePost(raw)!.files.map((f) => [f.fileId, f.kind, f.name, f.url])).toEqual([
+      ['cover-77', 'image', 'cover.jpeg', ORIGINAL],
+      ['f1', 'video', 'clip.mp4', 'https://x/f1']
+    ])
+  })
+
+  it('adds nothing without a cover', () => {
+    for (const coverImageUrl of [null, undefined, '']) {
+      const raw: RawFanboxPost = { ...base, id: '78', title: 't', type: 'text', coverImageUrl, body: {} }
+      expect(normalizePost(raw)!.files).toEqual([])
+    }
+  })
+
+  const stub = (files: Post['files']): Post => ({
+    serviceId: 'fanbox',
+    creatorId: 'aotsuki',
+    postId: '77',
+    title: 'stub',
+    postedAt: '2025-06-01T03:00:00.000Z',
+    year: 2025,
+    month: 6,
+    files
+  })
+  const video = { fileId: 'f1', kind: 'video' as const, name: '01_clip.mp4', url: '' }
+
+  it('gives an already-downloaded post without images the same cover file as post.info', () => {
+    const fromInfo = coverFile('77', SIZED)
+    const out = withListingCover(stub([video]), {
+      id: '77',
+      cover: { type: 'cover_image', url: SIZED }
+    })
+    expect(out.files).toEqual([fromInfo, video])
+  })
+
+  it('leaves an already-downloaded post alone when it has an image or no own cover', () => {
+    const image = { fileId: 'i1', kind: 'image' as const, name: '01_i1.png', url: '' }
+    const withImage = stub([image, video])
+    expect(withListingCover(withImage, { id: '77', cover: { type: 'cover_image', url: SIZED } })).toBe(
+      withImage
+    )
+    const videoOnly = stub([video])
+    // `post_image` is one of the post's own pictures; null / missing is no cover.
+    for (const cover of [{ type: 'post_image', url: SIZED }, null, undefined, { type: 'cover_image' }])
+      expect(withListingCover(videoOnly, { id: '77', cover })).toBe(videoOnly)
   })
 })
 

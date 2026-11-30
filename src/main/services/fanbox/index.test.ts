@@ -19,7 +19,12 @@ function fakeCtx(opts: { completed?: string[]; period?: PeriodMs } = {}): {
     [PAGE1]: {
       body: {
         posts: [
-          { id: '101', isRestricted: false, publishedDatetime: '2025-03-01T00:00:00+09:00' },
+          {
+            id: '101',
+            isRestricted: false,
+            publishedDatetime: '2025-03-01T00:00:00+09:00',
+            cover: { type: 'cover_image', url: 'https://example.invalid/c/1200x630/cover/101.jpeg' }
+          },
           { id: '102', isRestricted: true, publishedDatetime: '2025-02-01T00:00:00+09:00' }
         ]
       }
@@ -136,6 +141,15 @@ describe('fanboxService listing', () => {
       ['103', 'post 103']
     ])
     expect(hits).not.toContain(`${API}/post.info?postId=101`)
+    // The stub had no image, so the listing's cover is added for download.
+    expect(posts[0].files).toEqual([
+      {
+        fileId: 'cover-101',
+        kind: 'image',
+        name: 'cover.jpeg',
+        url: 'https://example.invalid/cover/101.jpeg'
+      }
+    ])
   })
 })
 
