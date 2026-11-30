@@ -56,8 +56,9 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
   結果の中の `/media/...` は、PC の URL を前に付けた絶対 URL に直す（`<img>` / `<video>` がそのまま読める）。
 - アプリの中では Tauri の HTTP プラグイン（`@tauri-apps/plugin-http`）で送る。通信がアプリ本体側から出るので、
   WebView の別オリジン制限（CORS）を受けない。画像と動画は WebView が PC から直接読む。
-- 接続情報（PC の URL と合言葉）は今は WebView の `localStorage` に保存する（`mobile/src/platform.ts`）。
-  VERIFY: iOS ではアプリのサンドボックス内だが、Tauri の殻を作るときに合言葉を iOS のキーチェーンへ移す。
+- 接続情報（PC の URL と合言葉）は、アプリでは iOS のキーチェーンに保存する（`mobile/src/platform.ts` の
+  `initConnectionStore`、`mobile/src-tauri/src/connection.rs`）。ブラウザでの開発中は `localStorage` に保存する。
+  VERIFY: 実機でのキーチェーンの読み書き（Windows の試しのビルドでは Windows の資格情報マネージャーで確かめた）。
 
 ## 開発（ブラウザで確かめる）
 
@@ -79,14 +80,24 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 ## Mac で行うこと
 
 殻のファイル（`mobile/src-tauri/`）はそろっている。Mac では Xcode のプロジェクトを作って実機で確かめる。
+入れるものは [Tauri の前提条件](https://v2.tauri.app/start/prerequisites/)（iOS の項）に合わせている。
 
-1. Xcode と Rust を入れ、`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`、リポジトリで `npm install`。
+1. 次を入れる。
+   - Xcode（App Store の本体。Command Line Tools だけでは足りない）。入れたら一度起動して初期設定を済ませる。
+   - Rust と iOS 向けのターゲット: `rustup target add aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim`
+   - CocoaPods: `brew install cocoapods`（Homebrew が要る）
+   - Node.js（CI と同じ 24）。リポジトリで `npm install`
 2. `npm run tauri -- ios init` で `mobile/src-tauri/gen/apple`（Xcode のプロジェクト）を作り、コミットする。
 3. 署名に使う Apple ID のチームを `tauri.conf.json` の `bundle.iOS.developmentTeam`（または環境変数
    `APPLE_DEVELOPMENT_TEAM`）に設定する（無料の Apple ID では 7 日ごとに入れ直し）。
-4. `npm run tauri -- ios dev`（実機）で起動して確かめる。開発サーバーは `TAURI_DEV_HOST`（Mac のアドレス）で待ち受ける。
+4. iPhone を USB で Mac につなぎ、「このコンピュータを信頼」する。iPhone の「設定 → プライバシーとセキュリティ →
+   デベロッパモード」をオンにする（iOS 16 以降で開発版を動かすのに要る。オンにすると再起動する。項目が無いときは、
+   Mac につないだ状態で Xcode を開くと出る）。
+5. 試す前に、PC 側でリモート接続を「接続中」にし（設定の「準備の手順」）、iPhone に Tailscale アプリを入れて
+   PC と同じ Tailscale アカウントでログインしておく。
+6. `npm run tauri -- ios dev`（実機）で起動して確かめる。開発サーバーは `TAURI_DEV_HOST`（Mac のアドレス）で待ち受ける。
    - QR の読み取り（初回にカメラの許可を求め、`Info.ios.plist` の文言が出る）と、iPhone 標準のカメラからの `fcdl://` リンク
    - PC（`https://<端末名>.<tailnet>.ts.net`）への接続、画像・動画の表示
    - キーチェーンへの保存（アプリを入れ直さずに再起動しても接続が残る、「接続を解除」で消える）
    - 完了の通知（アプリが前面にあるときに iOS がバナーを出すか。出なくてもアプリ内の表示は出る）
-5. `npm run tauri -- ios build` で配布用のビルドを作る。
+7. `npm run tauri -- ios build` で配布用のビルドを作る。

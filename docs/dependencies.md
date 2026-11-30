@@ -18,7 +18,7 @@
 | typescript | 5.x | 型チェック |
 | sharp | 0.35.x | アイコン生成スクリプト（`scripts/gen-icons.mjs`）専用 |
 | Go | 1.27.x（`sidecar/tsnet/go.mod`） | Tailscale の補助プログラムのビルド（`npm run build:sidecar`。`dist` / `pack` が呼ぶ）。CI・リリースは `setup-go` で `go.mod` のバージョンを使う |
-| Rust | 1.99.x（stable） | スマホアプリの殻（`mobile/src-tauri`）のビルド。iOS 向けは Mac で `rustup target add aarch64-apple-ios` |
+| Rust | 1.99.x（stable） | スマホアプリの殻（`mobile/src-tauri`）のビルド。iOS 向けは Mac で Xcode・CocoaPods と iOS 向けのターゲットを入れる（手順は `docs/spec/mobile.md` の「Mac で行うこと」） |
 | tauri（Rust）・@tauri-apps/cli・@tauri-apps/api | 2.x（CLI・api は 2.13） | スマホアプリの殻。プラグイン（http・deep-link・notification・barcode-scanner）は Rust のクレートと npm パッケージの minor を揃える（`npm run tauri -- info` で確認できる） |
 | tailscale.com（Go） | 1.106.x | 補助プログラムが使う `tsnet`（アプリ自身を Tailscale の端末にする）。更新は `cd sidecar/tsnet && go get tailscale.com@latest && go mod tidy` |
 
