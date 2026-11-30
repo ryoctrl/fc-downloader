@@ -19,6 +19,7 @@ import {
   extractPageUrls,
   extractRawPost,
   normalizePost,
+  withListingCover,
   type FanboxListingItem,
   type RawFollowedCreator,
   type RawSupportingPlan
@@ -115,10 +116,11 @@ export const fanboxService: Service = {
         ctx.signal.throwIfAborted()
         if (!wanted(ctx, item)) continue
         // Already fully downloaded for this run's kinds? Skip the post.info
-        // call and let the engine skip it from the ledger.
+        // call and let the engine skip it from the ledger — except a cover it
+        // was downloaded without, which comes from the listing instead.
         const stub = ctx.completedPostStub?.(creatorId, item.id)
         if (stub) {
-          yield stub
+          yield withListingCover(stub, item)
           continue
         }
         const post = await fetchPostDetail(ctx, item.id)
