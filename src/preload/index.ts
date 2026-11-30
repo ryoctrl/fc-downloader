@@ -34,7 +34,8 @@ const invokeChannels: IpcChannel[] = [
   'library:reconcile',
   'app:checkUpdate',
   'app:getStartupEnabled',
-  'app:setStartupEnabled'
+  'app:setStartupEnabled',
+  'app:setTrayLabels'
 ]
 
 const api = {

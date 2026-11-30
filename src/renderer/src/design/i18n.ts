@@ -236,6 +236,11 @@ export const LANG: Record<Lang, Dict> = {
     concurrencyHint: '並行して取得するファイル数',
     launchAtStartup: 'スタートアップ起動',
     launchAtStartupHint: 'PC へのログイン時にアプリを自動起動（自動ダウンロードと併用すると便利）',
+    closeToTray: '閉じてもトレイに常駐',
+    closeToTrayHint:
+      'ウィンドウを閉じてもタスクトレイに残り、ダウンロードと自動ダウンロードを続けます。終了はトレイのメニューから',
+    trayOpen: 'fc-downloader を開く',
+    trayQuit: '終了',
     about: 'このアプリについて',
     localOnly: 'すべての処理はこの PC 内で完結します'
   },
@@ -471,6 +476,11 @@ export const LANG: Record<Lang, Dict> = {
     concurrencyHint: 'Files fetched in parallel',
     launchAtStartup: 'Launch at startup',
     launchAtStartupHint: 'Start the app automatically when you log in (handy with scheduled downloads)',
+    closeToTray: 'Keep running in the tray',
+    closeToTrayHint:
+      'Closing the window keeps the app in the system tray, so downloads and scheduled downloads continue. Quit from the tray menu',
+    trayOpen: 'Open fc-downloader',
+    trayQuit: 'Quit',
     about: 'About',
     localOnly: 'Everything runs locally on this PC'
   },

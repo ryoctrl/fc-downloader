@@ -735,11 +735,14 @@ export function SettingsScreen() {
               onClick={() => actions.setDownloadPrefs({ skipDup: !state.downloadPrefs.skipDup })}
             />
           </Setting>
-          <Setting label={L.launchAtStartup} hint={L.launchAtStartupHint} last>
+          <Setting label={L.launchAtStartup} hint={L.launchAtStartupHint}>
             <Toggle
               on={state.launchAtStartup}
               onClick={() => actions.setLaunchAtStartup(!state.launchAtStartup)}
             />
+          </Setting>
+          <Setting label={L.closeToTray} hint={L.closeToTrayHint} last>
+            <Toggle on={state.closeToTray} onClick={() => actions.setCloseToTray(!state.closeToTray)} />
           </Setting>
         </SettingsCard>
 

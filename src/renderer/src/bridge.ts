@@ -20,6 +20,7 @@ import type {
   LibraryFile,
   LibraryPost,
   ServiceId,
+  TrayLabels,
   UpdateInfo,
   ViewerNode
 } from '@shared/types'
@@ -114,5 +115,7 @@ export const bridge = {
   getStartupEnabled: (): Promise<boolean> =>
     api?.['app:getStartupEnabled']() ?? Promise.resolve(false),
   setStartupEnabled: (enabled: boolean): Promise<boolean> =>
-    api?.['app:setStartupEnabled'](enabled) ?? Promise.resolve(false)
+    api?.['app:setStartupEnabled'](enabled) ?? Promise.resolve(false),
+  setTrayLabels: (labels: TrayLabels): Promise<void> =>
+    api?.['app:setTrayLabels'](labels) ?? Promise.resolve()
 }

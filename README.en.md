@@ -94,6 +94,9 @@ Use the Images button next to Grid / List to browse images from all filtered pos
 In Settings you can hide sites you don't use, run a **download from all sites**, schedule a **daily download**,
 **launch the app at login**, and set the **folder-name patterns** and the **UI language**.
 
+With **Keep running in the tray** on, closing the window leaves the app in the system tray, so downloads and the daily download keep running.
+Reopen the window from the tray icon. To quit the app, choose "Quit" from the tray menu.
+
 > Files are saved to "Documents / fc-downloader" by default (changeable in Settings).
 
 ---

@@ -232,6 +232,10 @@ export const ZH_CN: Dict = {
   concurrencyHint: '并行下载的文件数量',
   launchAtStartup: '开机启动',
   launchAtStartupHint: '登录电脑时自动启动应用（可配合定时下载使用）',
+  closeToTray: '关闭后保留在托盘',
+  closeToTrayHint: '关闭窗口后应用仍保留在系统托盘中，下载和定时下载会继续进行。可从托盘菜单退出',
+  trayOpen: '打开 fc-downloader',
+  trayQuit: '退出',
   about: '关于',
   localOnly: '所有处理均在本机完成'
 }

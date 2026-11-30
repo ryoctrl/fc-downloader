@@ -22,6 +22,15 @@ files:
 
 # No native modules (the metadata store is pure JS), so default asar packing is fine.
 
+# Tray icon ("keep running in the tray", src/main/tray/tray.ts). Shipped as real
+# files under resources/tray/ (outside the asar): build/ isn't packaged, and
+# Windows loads the multi-size .ico from a plain file path.
+extraResources:
+  - from: build/icon.ico
+    to: tray/icon.ico
+  - from: build/icon.png
+    to: tray/icon.png
+
 win:
   icon: build/icon.ico
   target:
