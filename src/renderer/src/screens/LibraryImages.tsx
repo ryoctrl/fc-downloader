@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { THUMBNAIL_WIDTH } from '@shared/constants'
 import { bridge } from '../bridge'
 import { ImageLightbox } from '../components/ImageLightbox'
@@ -6,10 +6,20 @@ import { useApp } from '../design/context'
 import { FC } from '../design/data'
 import { Icon } from '../design/icons'
 import type { ViewPost } from '../design/library'
-import { scanLibraryImages, type LibraryImage } from '../design/libraryImages'
+import {
+  collectImages,
+  forgetFailedScans,
+  imageId,
+  postsToScan,
+  rememberScans,
+  scanLibraryImages,
+  type LibraryImage,
+  type ScanCache
+} from '../design/libraryImages'
 import { ServiceMark } from '../design/primitives'
 
 const PAGE = 60
+const FLUSH_MS = 120
 
 function ImageCell({ image, onOpen }: { image: LibraryImage; onOpen: () => void }) {
   const app = useApp()
@@ -114,46 +124,57 @@ function ImageCell({ image, onOpen }: { image: LibraryImage; onOpen: () => void 
 }
 
 /** A projection of the library's already-filtered and sorted posts. It stays in
- * the library route so closing a full-size image preserves filters and scroll. */
+ * the library route so closing a full-size image preserves filters and scroll.
+ * The library remounts it (via `key`) when the filters change; within one
+ * mount a new `posts` array is a reload of the same selection — e.g. every few
+ * seconds while a download runs — so the grid, its scroll position and an open
+ * image are kept and only new or changed posts are read. */
 export function LibraryImages({ posts }: { posts: ViewPost[] }) {
   const app = useApp()
   const L = app.L
-  const [scan, setScan] = useState<{
-    source: ViewPost[]
-    images: LibraryImage[]
-    processed: number
-    failed: number
-  }>({ source: posts, images: [], processed: 0, failed: 0 })
+  const cacheRef = useRef<ScanCache>(new Map())
+  // Bumped (at most every FLUSH_MS) when new scan results are in the cache.
+  const [version, setVersion] = useState(0)
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [visible, setVisible] = useState(PAGE)
-  const [index, setIndex] = useState<number | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
-  // Hide old results immediately when filters change, before the effect runs.
-  const images = scan.source === posts ? scan.images : []
-  const processed = scan.source === posts ? scan.processed : 0
-  const loading = processed < posts.length
+  const { images, pending, failed } = useMemo(
+    () => collectImages(posts, cacheRef.current),
+    // `version` stands for the cache's contents, which a ref cannot signal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [posts, version]
+  )
+  const processed = posts.length - pending
+  const loading = pending > 0
   useEffect(() => {
+    const toScan = postsToScan(posts, cacheRef.current)
+    if (toScan.length === 0) return
     const controller = new AbortController()
-    setScan({ source: posts, images: [], processed: 0, failed: 0 })
-    setVisible(PAGE)
-    setIndex(null)
-    scrollRef.current?.scrollTo(0, 0)
     void scanLibraryImages(
-      posts,
+      toScan,
       bridge.listFiles,
       (batch) => {
-        setScan((previous) => ({
-          source: posts,
-          images: [...previous.images, ...batch.images],
-          processed: batch.processed,
-          failed: batch.failed
-        }))
+        rememberScans(cacheRef.current, batch.posts)
+        // Coalesce re-renders: one per batch of four folders would rebuild a
+        // large gallery thousands of times during the first scan.
+        flushTimer.current ??= setTimeout(() => {
+          flushTimer.current = null
+          setVersion((v) => v + 1)
+        }, FLUSH_MS)
       },
       controller.signal
     )
     return () => controller.abort()
   }, [posts, attempt])
+  useEffect(
+    () => () => {
+      if (flushTimer.current) clearTimeout(flushTimer.current)
+    },
+    []
+  )
 
   // Also works when the first page does not fill the viewport. Re-observe when
   // another batch arrives so empty/mixed-media posts cannot stall the gallery.
@@ -170,7 +191,14 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
     return () => observer.disconnect()
   }, [visible, images.length])
 
-  const current = index == null ? undefined : images[index]
+  // Follow the open image by identity: a reload may insert newly downloaded
+  // posts before it, which would shift a plain index onto another image.
+  const index = openId == null ? -1 : images.findIndex((image) => imageId(image) === openId)
+  const current = index < 0 ? undefined : images[index]
+  useEffect(() => {
+    // The open image's post was removed from the selection (or its file is gone).
+    if (openId != null && index < 0) setOpenId(null)
+  }, [openId, index])
   return (
     <div
       ref={scrollRef}
@@ -198,16 +226,19 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
             · {L.loading} {processed}/{posts.length}
           </span>
         )}
-        {scan.source === posts && scan.failed > 0 && (
+        {failed > 0 && (
           <>
             <span style={{ color: 'var(--warn)' }}>
-              {L.imageScanFailed.replace('{n}', String(scan.failed))}
+              {L.imageScanFailed.replace('{n}', String(failed))}
             </span>
             <button
               type="button"
               className="fc-btn fc-btn-ghost"
               disabled={loading}
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={() => {
+                forgetFailedScans(cacheRef.current)
+                setAttempt((n) => n + 1)
+              }}
               style={{
                 border: '1px solid var(--border)',
                 borderRadius: 7,
@@ -236,25 +267,25 @@ export function LibraryImages({ posts }: { posts: ViewPost[] }) {
             gap: app.t.density === 'compact' ? 12 : 16
           }}
         >
-          {images.slice(0, visible).map((image, i) => (
+          {images.slice(0, visible).map((image) => (
             <ImageCell
-              key={`${image.post.key}/${image.url}`}
+              key={imageId(image)}
               image={image}
-              onOpen={() => setIndex(i)}
+              onOpen={() => setOpenId(imageId(image))}
             />
           ))}
         </div>
       )}
       <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />
-      {current && index != null && (
+      {current && (
         <ImageLightbox
           L={L}
           images={images}
           index={index}
           loading={loading}
-          onClose={() => setIndex(null)}
+          onClose={() => setOpenId(null)}
           onNav={(delta) =>
-            setIndex((i) => (i == null ? i : (i + delta + images.length) % images.length))
+            setOpenId(imageId(images[(index + delta + images.length) % images.length]))
           }
           caption={
             <>
