@@ -56,7 +56,9 @@ function VideoThumb({
     return () => observer.disconnect()
   }, [scrollRoot])
   return (
-    <div ref={ref} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    // Laid over the tile: an in-flow <video> would size the 4:3 tile by its
+    // own frame (a tall clip stretched the row).
+    <div ref={ref} style={{ position: 'absolute', inset: 0 }}>
       {near && !failed && (
         <video
           // Half a second in: many clips open on a black frame.
@@ -145,6 +147,7 @@ function ImageCell({
         title={`${post.title} · ${image.name}`}
         aria-label={`${post.creatorName} · ${post.title} · ${image.name}`}
         style={{
+          position: 'relative',
           display: 'grid',
           placeItems: 'center',
           width: '100%',
