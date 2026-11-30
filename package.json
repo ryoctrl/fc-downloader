@@ -31,6 +31,7 @@
     "build:sidecar": "node scripts/build-sidecar.mjs",
     "mobile:dev": "vite --config mobile/vite.config.ts",
     "mobile:build": "vite build --config mobile/vite.config.ts",
+    "tauri": "tauri",
     "pack": "npm run build && npm run build:sidecar && electron-builder --dir",
     "dist": "npm run build && npm run build:sidecar && electron-builder --publish never"
   },
@@ -38,6 +39,7 @@
     "@fontsource/ibm-plex-mono": "^5.2.7",
     "@fontsource/ibm-plex-sans": "^5.2.8",
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@tauri-apps/plugin-barcode-scanner": "^2.5.3",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
     "@tauri-apps/plugin-http": "^2.9.0",

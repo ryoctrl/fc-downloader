@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The phone app's single window: talk to the PC over Tailscale, open pairing links, notify.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "http:default",
+      "allow": [{ "url": "https://*.ts.net" }, { "url": "https://*.ts.net/*" }]
+    },
+    "deep-link:default",
+    "notification:default"
+  ]
+}

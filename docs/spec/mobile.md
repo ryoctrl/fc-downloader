@@ -10,7 +10,14 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
     `src/renderer/src/theme.css`（色や余白の定義）、`src/shared/`（型と API の約束事）。
     画面そのものはスマホの幅と指での操作に合わせて `mobile/src/screens/` に作る。
   - 文言はデスクトップと同じ表（`design/i18n.ts`・`design/locales/zh-CN.ts`）に `m` で始まるキーで入れる。
-- iOS アプリの殻（Tauri 2、`mobile/src-tauri/`）は Mac で作る（下の「Mac で行うこと」）。まだ無い。
+- `mobile/src-tauri/`: iOS アプリの殻（Tauri 2）。画面は `mobile/dist`（開発中は `npm run mobile:dev`）を読む。
+  - プラグイン: HTTP（送信先は `https://*.ts.net` だけ。`capabilities/default.json`）、独自 URL `fcdl://`（deep-link）、
+    通知、QR の読み取り（barcode-scanner。iOS / Android だけ。`capabilities/mobile.json`）。
+  - PC の URL と端末の合言葉は iOS のキーチェーンに保存する（`src/connection.rs`、`keyring` クレート）。
+    画面側は起動時に読み込み（`platform.ts` の `initConnectionStore`）、以前の版が WebView に保存したものはキーチェーンへ移す。
+  - カメラの利用目的は `Info.ios.plist`、アプリのアイコンは `icons/`（`build/icon.png` から `tauri icon` で作成）。
+  - Xcode のプロジェクト（`gen/apple`）とビルドは Mac で行う（下の「Mac で行うこと」）。Windows では
+    `cargo check`（`mobile/src-tauri` で）と、デスクトップ向けの試しのビルド（`npm run tauri -- build --debug --no-bundle`）まではできる。
 
 ## 画面
 
@@ -69,13 +76,17 @@ PC の fc-downloader に Tailscale 経由でつなぎ、ライブラリの閲覧
 
 `npm run mobile:build` で `mobile/dist/` に画面一式を作る（CI でも実行する）。`npm run typecheck` は `mobile/` も含む。
 
-## Mac で行うこと（未着手）
+## Mac で行うこと
 
-1. Rust と Xcode を入れ、`npm i -D @tauri-apps/cli@2` を追加する。
-2. `mobile/` で Tauri を初期化し（`src-tauri/`）、画面は `mobile/dist`、開発時は `npm run mobile:dev` を使うよう設定する。
-3. `tauri-plugin-http` を入れ、許可する送信先を `https://*.ts.net/*` に限る。
-4. 合言葉をキーチェーンに保存するプラグインを選んで、`platform.ts` の保存先を差し替える。
-5. `tauri-plugin-barcode-scanner` を入れ、`Info.ios.plist` に `NSCameraUsageDescription`（例:「PC の QR を読み取るため」）を書く。
-6. `tauri-plugin-deep-link` を入れ、モバイルの設定で独自スキーム `fcdl` を登録する（`"mobile": [{ "scheme": ["fcdl"], "appLink": false }]`）。
-7. `tauri-plugin-notification` を入れる。アプリが前面にあるときに iOS が通知を表示するかを確かめる（表示されなくても、アプリ内の表示は出る）。
-8. `tauri ios init` / `tauri ios dev` で実機に入れて確かめる（無料の Apple ID では 7 日ごとに入れ直し）。
+殻のファイル（`mobile/src-tauri/`）はそろっている。Mac では Xcode のプロジェクトを作って実機で確かめる。
+
+1. Xcode と Rust を入れ、`rustup target add aarch64-apple-ios aarch64-apple-ios-sim`、リポジトリで `npm install`。
+2. `npm run tauri -- ios init` で `mobile/src-tauri/gen/apple`（Xcode のプロジェクト）を作り、コミットする。
+3. 署名に使う Apple ID のチームを `tauri.conf.json` の `bundle.iOS.developmentTeam`（または環境変数
+   `APPLE_DEVELOPMENT_TEAM`）に設定する（無料の Apple ID では 7 日ごとに入れ直し）。
+4. `npm run tauri -- ios dev`（実機）で起動して確かめる。開発サーバーは `TAURI_DEV_HOST`（Mac のアドレス）で待ち受ける。
+   - QR の読み取り（初回にカメラの許可を求め、`Info.ios.plist` の文言が出る）と、iPhone 標準のカメラからの `fcdl://` リンク
+   - PC（`https://<端末名>.<tailnet>.ts.net`）への接続、画像・動画の表示
+   - キーチェーンへの保存（アプリを入れ直さずに再起動しても接続が残る、「接続を解除」で消える）
+   - 完了の通知（アプリが前面にあるときに iOS がバナーを出すか。出なくてもアプリ内の表示は出る）
+5. `npm run tauri -- ios build` で配布用のビルドを作る。

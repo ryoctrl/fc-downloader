@@ -1,0 +1,29 @@
+# The iOS shell of the fc-downloader phone app (docs/spec/mobile.md). Its web UI
+# is mobile/ (Vite); this crate adds the native pieces: HTTP to the PC, QR
+# scanning, the fcdl:// pairing link, notifications and the Keychain.
+[package]
+name = "fc-downloader-mobile"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "fc_downloader_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# Used by tauri::generate_context! (plugin settings in tauri.conf.json).
+serde_json = "1"
+tauri-plugin-http = "2"
+tauri-plugin-deep-link = "2"
+tauri-plugin-notification = "2"
+# The OS credential store: the Keychain on iOS (and macOS); Windows' for desktop
+# development runs.
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-barcode-scanner = "2"

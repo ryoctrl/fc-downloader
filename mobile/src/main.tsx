@@ -8,9 +8,13 @@ import '@fontsource/ibm-plex-sans/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import '@renderer/theme.css'
 import { MobileApp } from './MobileApp'
+import { initConnectionStore } from './platform'
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <MobileApp />
-  </React.StrictMode>
-)
+// The saved connection comes from the Keychain (async) before the first screen.
+void initConnectionStore().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+    <React.StrictMode>
+      <MobileApp />
+    </React.StrictMode>
+  )
+})

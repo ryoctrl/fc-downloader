@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "fc-downloader",
+  "version": "../../package.json",
+  "identifier": "app.fcdownloader.mobile",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5174",
+    "beforeDevCommand": "npm run mobile:dev",
+    "beforeBuildCommand": "npm run mobile:build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "fc-downloader"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' https://*.ts.net data: blob:; media-src 'self' https://*.ts.net blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost",
+      "devCsp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": ["fcdl"],
+          "appLink": false
+        }
+      ]
+    }
+  }
+}

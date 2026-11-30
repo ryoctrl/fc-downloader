@@ -74,3 +74,35 @@ jobs:
 
       - name: Build
         run: go build -trimpath -o /dev/null .
+
+  # The phone app's Tauri shell (Rust, mobile/src-tauri): format, lint and
+  # type-check for the Linux desktop target. The iOS build itself needs a Mac
+  # (docs/spec/mobile.md).
+  mobile-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # tauri::generate_context! embeds the built UI.
+      - name: Build phone app (web part)
+        run: npm run mobile:build
+
+      - name: System libraries for Tauri on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev
+
+      - name: Format
+        working-directory: mobile/src-tauri
+        run: cargo fmt --check
+
+      - name: Clippy
+        working-directory: mobile/src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings

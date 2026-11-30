@@ -28,17 +28,12 @@ export function defaultBaseUrl(): string {
   return inTauri() ? '' : window.location.origin
 }
 
+/** Where a browser during development (and older app builds) kept the connection. */
 const KEY = 'fc_remote_connection'
 
-/**
- * The saved PC URL and device token.
- * VERIFY (iOS): this uses the WebView's localStorage (inside the app's sandbox).
- * When the Tauri shell is added on the Mac, move the token to the iOS Keychain
- * (docs/spec/mobile.md).
- */
-export function loadConnection(): Connection | null {
+function parseConnection(raw: string | null | undefined): Connection | null {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Connection> | null
+    const v = JSON.parse(raw ?? 'null') as Partial<Connection> | null
     return v && typeof v.baseUrl === 'string' && typeof v.token === 'string'
       ? { baseUrl: v.baseUrl, token: v.token }
       : null
@@ -47,17 +42,71 @@ export function loadConnection(): Connection | null {
   }
 }
 
+/** The connection, read once at startup (initConnectionStore). */
+let current: Connection | null = null
+
+async function invokeCommand<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<T>(cmd, args)
+}
+
+/**
+ * Load the saved PC URL and device token before the UI starts. In the app it
+ * lives in the iOS Keychain (src-tauri/src/connection.rs); one left in the web
+ * view's storage is moved there. In a browser during development, localStorage.
+ * VERIFY (iOS): Keychain read / write on a device.
+ */
+export async function initConnectionStore(): Promise<void> {
+  const local = parseConnection(localStorage.getItem(KEY))
+  if (!inTauri()) {
+    current = local
+    return
+  }
+  try {
+    current = parseConnection(await invokeCommand<string | null>('connection_load'))
+    if (!current && local) {
+      await invokeCommand('connection_save', { value: JSON.stringify(local) })
+      current = local
+    }
+    localStorage.removeItem(KEY)
+  } catch (err) {
+    // No Keychain (unexpected): keep working from the local copy.
+    console.error('[connection] keychain unavailable', err)
+    current = local
+  }
+}
+
+/** The saved PC URL and device token (see initConnectionStore). */
+export function loadConnection(): Connection | null {
+  return current
+}
+
 export function saveConnection(c: Connection): void {
-  localStorage.setItem(KEY, JSON.stringify(c))
+  current = c
+  if (!inTauri()) {
+    localStorage.setItem(KEY, JSON.stringify(c))
+    return
+  }
+  invokeCommand('connection_save', { value: JSON.stringify(c) }).catch((err) => {
+    console.error('[connection] keychain save failed', err)
+    localStorage.setItem(KEY, JSON.stringify(c))
+  })
 }
 
 export function clearConnection(): void {
+  current = null
   localStorage.removeItem(KEY)
+  if (inTauri()) {
+    invokeCommand('connection_clear').catch((err) =>
+      console.error('[connection] keychain clear failed', err)
+    )
+  }
 }
 
-/** Whether this build can scan a QR code with the camera (the iOS app). */
+/** Whether this build can scan a QR code with the camera: the app on a phone
+ *  (the scanner plugin exists only there, not in a desktop build of the shell). */
 export function canScan(): boolean {
-  return inTauri()
+  return inTauri() && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 }
 
 /**

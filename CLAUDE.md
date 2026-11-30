@@ -69,7 +69,9 @@ src/
 mobile/        iPhone app's web UI (Vite + React): connects to the remote API
                (src/remote.ts), reuses renderer design/ + theme.css + shared/.
                `npm run mobile:dev` (browser, proxied to the PC API) /
-               `mobile:build`. The Tauri iOS shell is built on a Mac.
+               `mobile:build`. mobile/src-tauri/ is the Tauri 2 iOS shell
+               (plugins, Keychain via `keyring`); `cargo check` works on
+               Windows, the Xcode project and device builds need a Mac.
                docs/spec/mobile.md
 sidecar/tsnet/  Go program (tailscale.com/tsnet) bundled as resources/tsnet/
                fc-tsnet[.exe]: the app's own Tailscale device + HTTPS proxy.
