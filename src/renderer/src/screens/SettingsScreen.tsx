@@ -28,6 +28,8 @@ import { useApp } from '../design/context'
 import { LANGUAGE_OPTIONS } from '../design/language'
 import { bridge } from '../bridge'
 import { QrCode } from '../components/QrCode'
+import { remoteSetupSteps, type SetupStep } from '../design/remoteSetup'
+import type { Dict } from '../design/types'
 
 function SettingsCard({
   title,
@@ -202,6 +204,69 @@ const monoBox: CSSProperties = {
   fontSize: 12
 }
 
+/** The setup steps for the phone, in order, with where the user is now. */
+function SetupSteps({ L, steps }: { L: Dict; steps: SetupStep[] }) {
+  const label: Record<SetupStep['key'], string> = {
+    enable: L.remoteStepEnable,
+    approve: L.remoteStepApprove,
+    https: L.remoteStepHttps,
+    pair: L.remoteStepPair
+  }
+  return (
+    <div
+      style={{
+        padding: '10px 12px',
+        marginBottom: 4,
+        borderRadius: 10,
+        background: 'var(--surface-2)'
+      }}
+    >
+      <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-3)', marginBottom: 6 }}>
+        {L.remoteStepsTitle}
+      </div>
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {steps.map((s, i) => (
+          <li
+            key={s.key}
+            aria-current={s.state === 'current' ? 'step' : undefined}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 9,
+              padding: '3px 0',
+              fontSize: 12.5,
+              fontWeight: s.state === 'current' ? 600 : 400,
+              color: s.state === 'todo' ? 'var(--text-3)' : 'var(--text)'
+            }}
+          >
+            <span
+              style={{
+                display: 'grid',
+                placeItems: 'center',
+                width: 19,
+                height: 19,
+                flexShrink: 0,
+                borderRadius: 99,
+                fontSize: 10.5,
+                fontWeight: 700,
+                fontFamily: 'var(--mono)',
+                ...(s.state === 'done'
+                  ? { background: 'var(--ok)', color: '#fff' }
+                  : s.state === 'current'
+                    ? { background: 'var(--accent)', color: '#fff' }
+                    : { border: '1px solid var(--border-2)', color: 'var(--text-3)' })
+              }}
+            >
+              {s.state === 'done' ? <Icon name="check" size={11} /> : i + 1}
+            </span>
+            {label[s.key]}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 /**
  * Remote access for the phone app over Tailscale (docs/spec/remote-api.md):
  * on/off and port, the app's own Tailscale device (approve it in the browser,
@@ -353,6 +418,7 @@ function RemoteAccessCard() {
 
   return (
     <SettingsCard title={L.remoteTitle} desc={L.remoteDesc}>
+      <SetupSteps L={L} steps={remoteSetupSteps(cfg.enabled, status, devices.length)} />
       <Setting label={L.remoteEnable} hint={L.remoteEnableHint}>
         <Toggle on={cfg.enabled} onClick={() => save({ ...cfg, enabled: !cfg.enabled })} />
       </Setting>

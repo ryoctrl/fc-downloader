@@ -14,7 +14,9 @@ import {
 import { RemoteClient, RemoteError } from './remote'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { Home } from './Home'
-import { Btn } from '@renderer/design/primitives'
+import { Icon } from '@renderer/design/icons'
+import { Btn, SectionLabel } from '@renderer/design/primitives'
+import type { Dict } from '@renderer/design/types'
 import { EmptyState, Message, Panel, PrimaryButton, Screen } from './ui'
 
 const ACCENT = '#2f6df0'
@@ -34,8 +36,45 @@ function useSystemTheme(): 'light' | 'dark' {
 type State =
   | { kind: 'checking' }
   | { kind: 'connect'; error?: string; link?: { baseUrl: string; code: string } }
-  | { kind: 'offline'; error: string }
+  /** `unreachable`: the request didn't reach the PC (asleep, app closed, Tailscale off). */
+  | { kind: 'offline'; error: string; unreachable: boolean }
   | { kind: 'ready'; client: RemoteClient; ping: RemotePing }
+
+/** What to check when the PC can't be reached. */
+function OfflineChecks({ L }: { L: Dict }) {
+  const items: [string, string][] = [
+    ['globe', L.mCheckTailscale],
+    ['hdd', L.mCheckPcAwake],
+    ['download', L.mCheckAppRunning],
+    ['gear', L.mCheckRemoteOn]
+  ]
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <SectionLabel>{L.mOfflineChecks}</SectionLabel>
+      {items.map(([icon, text]) => (
+        <div
+          key={text}
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 9,
+            padding: '7px 0',
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: 'var(--text-2)'
+          }}
+        >
+          <Icon
+            name={icon}
+            size={15}
+            style={{ color: 'var(--text-3)', marginTop: 2, flexShrink: 0 }}
+          />
+          {text}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function MobileApp() {
   const L = LANG[resolveLanguage(null, navigator.languages)]
@@ -64,7 +103,11 @@ export function MobileApp() {
       if (err instanceof RemoteError && err.kind === 'unauthorized') {
         settle({ kind: 'connect', error: message })
       } else {
-        settle({ kind: 'offline', error: message })
+        settle({
+          kind: 'offline',
+          error: message,
+          unreachable: err instanceof RemoteError && err.kind === 'network'
+        })
       }
     }
   }
@@ -73,6 +116,18 @@ export function MobileApp() {
     // Only on launch; later checks are explicit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Couldn't reach the PC: try again by itself when the app comes back to the
+  // front (the user may have woken the PC or turned Tailscale on meanwhile).
+  useEffect(() => {
+    if (state.kind !== 'offline') return
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') void check()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.kind])
 
   // Opened from a pairing link (QR scanned with the iPhone camera): pair now,
   // replacing any saved connection once it succeeds.
@@ -119,8 +174,9 @@ export function MobileApp() {
             <div style={{ padding: 14 }}>
               <Panel>
                 <EmptyState icon="globe">
-                  <Message tone="error">{state.error}</Message>
+                  <Message tone="error">{state.unreachable ? L.mUnreachable : state.error}</Message>
                 </EmptyState>
+                {state.unreachable && <OfflineChecks L={L} />}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <PrimaryButton icon="refresh" onClick={() => void check()}>
                     {L.mRetry}
