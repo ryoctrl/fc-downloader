@@ -78,7 +78,17 @@ renderer では `window.api.on(event, listener)` で購読し、戻り値の関�
 ## チャネル追加手順
 
 1. `IpcApi`（または `IpcEvents`）に型を追加。
-2. `src/main/ipc/handlers.ts` に `handle('<channel>', …)` を追加。
-3. `src/preload/index.ts` の `invokeChannels` 配列にチャネル名を追加。
+2. invoke チャネルなら `src/shared/ipc.ts` の `IPC_CHANNELS` にも名前を追加（漏れると型チェックが失敗する）。
+   preload はこの配列をそのまま公開するので、preload 側の変更は不要。
+3. `src/main/ipc/handlers.ts` の `createMainApi` に `handle('<channel>', …)` を追加
+   （無いまま起動すると `registerIpcHandlers` が例外を出し、`handlers.test.ts` も失敗する）。
 
 型が通れば renderer から `window.api['<channel>'](...)` で呼べる。
+
+## main 側の構成
+
+- `createMainApi` がチャネル名→処理の表（`MainApi`）を作り、`registerIpcHandlers` がそれを `ipcMain.handle` に登録する。
+  同じ表を IPC 以外の呼び出し元（今後のリモート用 HTTP API）にも渡せるようにするため、処理は表に 1 つだけ置く。
+  `window:pinBounds` だけはウィンドウの状態を扱うので `src/main/index.ts` が直接登録する。
+- push イベントは処理からウィンドウへ直接送らず、`src/main/ipc/events.ts` の `emitMainEvent` で配信する。
+  ウィンドウへの転送は `forwardEventsToWindow` が購読して行う。購読者は複数持てる。

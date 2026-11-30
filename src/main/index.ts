@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, shell, webContents } from 'electron'
-import { registerIpcHandlers } from './ipc/handlers'
+import { createMainApi, forwardEventsToWindow, registerIpcHandlers } from './ipc/handlers'
 import { initDb, closeDb } from './storage/db'
 import { getSettings, initSettings, updateSettings } from './storage/settings'
 import { registerFcfileHandler, registerFcfileScheme } from './protocol/fcfile'
@@ -207,7 +207,8 @@ app.whenReady().then(() => {
   initSettings(userData, defaultDownloadRoot)
   registerFcfileHandler() // after settings: the handler reads the download root
   registerFciconHandler()
-  registerIpcHandlers(() => mainWindow)
+  registerIpcHandlers(createMainApi(() => mainWindow))
+  forwardEventsToWindow(() => mainWindow)
 
   // Capture the current (possibly snapped) bounds just before the renderer
   // mounts a service <webview>, so onBoundsChanged can restore them if the

@@ -53,7 +53,7 @@ npm run build      # 类型检查并执行 electron-vite 构建
 ## 代码约定
 
 - **添加站点**：在 `src/main/services/<id>/` 中实现 `Service`，在 `registry.ts` 注册，并将 `<id>` 添加到 `src/shared/types.ts` 的 `ServiceId` 中。
-- **添加 IPC 通道**：先在 `src/shared/ipc.ts` 的 `IpcApi` 中定义，再添加 `src/main/ipc/handlers.ts` 中的处理函数和 `src/preload/index.ts` 中的允许列表。请勿手写 `any` 类型。
+- **添加 IPC 通道**：先在 `src/shared/ipc.ts` 的 `IpcApi` 和 `IPC_CHANNELS` 中添加（遗漏 `IPC_CHANNELS` 会导致类型检查失败；preload 会直接公开该列表），再在 `src/main/ipc/handlers.ts` 的 `createMainApi` 中添加处理函数。请勿手写 `any` 类型。
 - `src/shared/*` 同时供主进程与界面使用，请勿引入 Node、Electron 或 DOM 相关依赖。
 - 依赖各站点非公开 API、但尚未经过实际站点验证的代码，应在注释中标记 `VERIFY:`。
 - 不要向界面进程开放 Node 权限。保持 `contextIsolation: true` 和 `nodeIntegration: false`，通过 `window.api` 完成通信。
