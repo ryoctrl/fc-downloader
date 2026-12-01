@@ -103,7 +103,7 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 - Method: `GET`
 - Path: `/api/v1/download/snapshot`
 
-スマホは進捗画面を開いている間だけ、これを数秒ごとに取りに行く（常時接続はしない）。
+スマホは進捗画面を開いている間（2 秒ごと）と、アプリが前面にある間（完了の通知のため 5 秒ごと）にこれを取りに行く（常時接続はしない）。
 
 #### Response
 
@@ -114,11 +114,15 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
   "queue": { "active": "fanbox", "queued": ["fantia"] },
   "progress": { "total": 120, "completed": 30, "skipped": 10, "failed": 0, "inFlight": 2, "postsCompleted": 5, "postsTotal": 40, "bytesDownloaded": 1048576, "bytesTotal": 0 },
   "done": null,
+  "doneService": null,
+  "doneCount": 0,
   "updatedAt": "2026-11-30T12:00:00.000Z"
 }
 ```
 
-`progress` / `done` は `DownloadProgress`（`src/shared/types.ts`）。まだ何も無いときは `null`。
+`progress` / `done` は `DownloadProgress`（`src/shared/types.ts`）。まだ何も無いときは `null`。利用者が止めた実行の `done` には
+`"canceled": true` が付く。`doneService` は最後に終わった実行のサービス、`doneCount` は PC のアプリの起動後に終わった実行の数
+（スマホはこれが増えたら完了を知らせる）。
 
 ### 処理の呼び出し
 

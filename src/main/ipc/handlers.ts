@@ -194,6 +194,8 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
   // while one is active enqueues it (so the running download is never cut off).
   const queue: { serviceId: ServiceId; options: DownloadOptions }[] = []
   let active: ServiceId | null = null
+  /** The user stopped the running run (reported on its `download:done`). */
+  let cancelRequested = false
 
   const emitQueue = (): void => {
     emitMainEvent('download:queue', { active, queued: queue.map((q) => q.serviceId) })
@@ -219,6 +221,7 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
       return
     }
     active = item.serviceId
+    cancelRequested = false
     emitQueue()
     recentItems = []
     let lastProgress = blankProgress()
@@ -265,7 +268,10 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
             lastSync: { ...getSettings().lastSync, [item.serviceId]: new Date().toISOString() }
           })
         }
-        emitMainEvent('download:done', lastProgress)
+        emitMainEvent(
+          'download:done',
+          cancelRequested ? { ...lastProgress, canceled: true } : lastProgress
+        )
         processNext()
       })
   }
@@ -278,8 +284,10 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
 
   handle('download:cancel', async () => {
     queue.length = 0
-    if (engine.isRunning()) engine.cancel()
-    else {
+    if (engine.isRunning()) {
+      cancelRequested = true
+      engine.cancel()
+    } else {
       active = null
       emitQueue()
     }

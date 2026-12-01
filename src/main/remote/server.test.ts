@@ -78,6 +78,8 @@ beforeAll(async () => {
       queue: { active: 'fanbox', queued: [] },
       progress: null,
       done: null,
+      doneService: null,
+      doneCount: 0,
       updatedAt: null
     }),
     pair: (code, login) => {
