@@ -24,6 +24,7 @@ import type {
   UpdateInfo,
   ViewerNode
 } from '@shared/types'
+import type { RemoteDeviceInfo, RemoteDevicePairing, RemoteStatus } from '@shared/remote'
 
 const api: RendererApi | undefined =
   typeof window !== 'undefined' ? (window as unknown as { api?: RendererApi }).api : undefined
@@ -117,5 +118,16 @@ export const bridge = {
   setStartupEnabled: (enabled: boolean): Promise<boolean> =>
     api?.['app:setStartupEnabled'](enabled) ?? Promise.resolve(false),
   setTrayLabels: (labels: TrayLabels): Promise<void> =>
-    api?.['app:setTrayLabels'](labels) ?? Promise.resolve()
+    api?.['app:setTrayLabels'](labels) ?? Promise.resolve(),
+  copyText: (text: string): Promise<void> => api?.['app:copyText'](text) ?? Promise.resolve(),
+
+  // remote API (phone app over Tailscale)
+  remoteStatus: (): Promise<RemoteStatus> =>
+    api?.['remote:status']() ?? Promise.resolve({ running: false }),
+  listRemoteDevices: (): Promise<RemoteDeviceInfo[]> =>
+    api?.['remote:listDevices']() ?? Promise.resolve([]),
+  createRemoteDevice: (name: string): Promise<RemoteDevicePairing | null> =>
+    api?.['remote:createDevice'](name) ?? Promise.resolve(null),
+  revokeRemoteDevice: (id: string): Promise<boolean> =>
+    api?.['remote:revokeDevice'](id) ?? Promise.resolve(false)
 }
