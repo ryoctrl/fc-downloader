@@ -41,6 +41,8 @@ src/
     webview/   popup routing for the service <webview> (sign-in popups in-app)
     update/    GitHub release check (banner only, no auto-download)
     startup/   launch-at-login (OS login item)
+    tray/      "keep running in the tray" (close hides the window; policy.ts is
+               the pure, tested part)
     ipc/       Typed ipcMain handlers
     index.ts   App bootstrap
   preload/     contextBridge -> window.api (typed by shared/ipc.ts)
@@ -141,8 +143,9 @@ ci-en: `Service.recentPosts`), manual "add creator from page" (Patreon:
 `Service.resolveCreator`), Patreon free memberships, folder-name patterns
 (`shared/folderPattern.ts`), session-cookie paste login (`shared/sessionCookie.ts`),
 zip extraction with remembered passwords, a PSD layer viewer/exporter, daily
-scheduled download, launch at login, a GitHub release check (banner), and the
-UI in ja / en / zh-CN.
+scheduled download, launch at login, keep-running-in-the-tray (with a
+single-instance lock), a GitHub release check (banner), and the UI in
+ja / en / zh-CN.
 
 **Live-API verification** (each via `scripts/probe-<svc>.cjs`):
 - **Fanbox, Fantia, ci-en** — verified end-to-end (checkAuth → list creators →
