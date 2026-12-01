@@ -14,7 +14,7 @@ import { Icon } from '../design/icons'
 import { Btn, ServiceMark } from '../design/primitives'
 import { useApp } from '../design/context'
 import { bridge } from '../bridge'
-import { FilterChip } from './LibraryScreen'
+import { FilterChip } from '../design/primitives'
 
 /** A post's file results, grouped for the download list. */
 interface PostGroup {

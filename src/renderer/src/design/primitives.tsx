@@ -20,8 +20,7 @@ export function Thumb({
   ratio?: string
 }) {
   const cap =
-    label ||
-    (type === 'video' ? 'MOV' : type === 'file' ? 'ZIP' : type === 'audio' ? 'AUD' : 'IMG')
+    label || (type === 'video' ? 'MOV' : type === 'file' ? 'ZIP' : type === 'audio' ? 'AUD' : 'IMG')
   const stripe = `repeating-linear-gradient(135deg, oklch(0.62 0.10 ${hue} / 0.16) 0 7px, transparent 7px 14px)`
   const base = `linear-gradient(150deg, oklch(0.70 0.09 ${hue} / 0.22), oklch(0.58 0.11 ${hue} / 0.30))`
   return (
@@ -230,8 +229,16 @@ export function Btn({
     userSelect: 'none'
   }
   const variants: Record<BtnVariant, CSSProperties> = {
-    primary: { background: 'var(--accent)', color: '#fff', boxShadow: '0 2px 8px var(--accent-shadow)' },
-    solid: { background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--border)' },
+    primary: {
+      background: 'var(--accent)',
+      color: '#fff',
+      boxShadow: '0 2px 8px var(--accent-shadow)'
+    },
+    solid: {
+      background: 'var(--surface-2)',
+      color: 'var(--text)',
+      border: '1px solid var(--border)'
+    },
     ghost: {
       background: active ? 'var(--surface-2)' : 'transparent',
       color: active ? 'var(--text)' : 'var(--text-2)'
@@ -248,5 +255,171 @@ export function Btn({
       {icon && <Icon name={icon} size={size === 'sm' ? 14 : 16} />}
       {children}
     </button>
+  )
+}
+
+/** Segmented control: one of a few options (settings, download panel). */
+export function Seg({
+  value,
+  options,
+  onChange
+}: {
+  value: string
+  options: [string, string][]
+  onChange: (v: string) => void
+}) {
+  return (
+    <div style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 9, padding: 3 }}>
+      {options.map(([v, lbl]) => (
+        <button
+          key={v}
+          onClick={() => onChange(v)}
+          style={{
+            padding: '6px 16px',
+            borderRadius: 7,
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 12.5,
+            fontWeight: 600,
+            fontFamily: 'inherit',
+            background: value === v ? 'var(--surface)' : 'transparent',
+            color: value === v ? 'var(--accent)' : 'var(--text-3)',
+            boxShadow: value === v ? 'var(--shadow-sm)' : 'none'
+          }}
+        >
+          {lbl}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** On/off switch (settings, download panel). */
+export function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return (
+    <span
+      onClick={onClick}
+      style={{
+        width: 40,
+        height: 23,
+        borderRadius: 99,
+        position: 'relative',
+        cursor: 'pointer',
+        background: on ? 'var(--accent)' : 'var(--border-2)',
+        transition: 'background .15s',
+        flexShrink: 0
+      }}
+    >
+      <span
+        style={{
+          position: 'absolute',
+          top: 2,
+          left: on ? 19 : 2,
+          width: 19,
+          height: 19,
+          borderRadius: 99,
+          background: '#fff',
+          transition: 'left .15s',
+          boxShadow: '0 1px 3px rgba(0,0,0,.25)'
+        }}
+      />
+    </span>
+  )
+}
+
+/** Pill-shaped filter button, optionally with an icon (library, favorites, progress). */
+export function FilterChip({
+  active,
+  onClick,
+  children,
+  icon
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+  icon?: string | null
+}) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        padding: '5px 11px',
+        borderRadius: 99,
+        fontSize: 12,
+        fontWeight: 500,
+        cursor: 'pointer',
+        fontFamily: 'inherit',
+        whiteSpace: 'nowrap',
+        border: '1px solid ' + (active ? 'transparent' : 'var(--border)'),
+        background: active ? 'var(--accent)' : 'transparent',
+        color: active ? '#fff' : 'var(--text-2)'
+      }}
+    >
+      {icon && <Icon name={icon} size={13} />}
+      {children}
+    </button>
+  )
+}
+
+/** Small uppercase heading for a group of controls (download panel). */
+export function SectionLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        margin: '4px 0 9px'
+      }}
+    >
+      <div
+        style={{
+          fontSize: 10.5,
+          fontWeight: 700,
+          letterSpacing: '.07em',
+          textTransform: 'uppercase',
+          color: 'var(--text-3)'
+        }}
+      >
+        {children}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+/** The checkbox square used in creator lists (download panel). */
+export function CheckBox({
+  on,
+  onToggle,
+  size = 17
+}: {
+  on: boolean
+  onToggle: () => void
+  size?: number
+}) {
+  return (
+    <span
+      onClick={onToggle}
+      role="checkbox"
+      aria-checked={on}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 5,
+        flexShrink: 0,
+        cursor: 'pointer',
+        border: '1.5px solid ' + (on ? 'var(--accent)' : 'var(--text-3)'),
+        background: on ? 'var(--accent)' : 'transparent',
+        color: '#fff',
+        display: 'grid',
+        placeItems: 'center'
+      }}
+    >
+      {on && <Icon name="check" size={Math.round(size * 0.7)} strokeWidth={2.6} />}
+    </span>
   )
 }
