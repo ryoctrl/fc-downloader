@@ -64,10 +64,12 @@ describe('library image scanning', () => {
       new AbortController().signal
     )
     expect(read.mock.calls.map(([dir]) => dir)).toEqual(['/demo/3', '/demo/1'])
-    expect(batches[0].images.map((image) => [image.post.key, image.name])).toEqual([
-      [posts[0].key, '03.jpg'],
-      [posts[0].key, '04.png'],
-      [posts[1].key, '01.gif']
+    // Videos are part of the gallery; other files (a PSD here) are not.
+    expect(batches[0].images.map((image) => [image.post.key, image.name, image.kind])).toEqual([
+      [posts[0].key, '03.jpg', 'image'],
+      [posts[0].key, 'clip.mp4', 'video'],
+      [posts[0].key, '04.png', 'image'],
+      [posts[1].key, '01.gif', 'image']
     ])
     expect(batches[0]).toMatchObject({ processed: 2, failed: 0 })
   })
