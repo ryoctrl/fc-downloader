@@ -240,6 +240,11 @@ export const ZH_CN: Dict = {
   remoteTitle: '从手机使用（Tailscale）',
   remoteDesc: '可以从通过 Tailscale 连接的手机浏览资料库，并开始或停止下载',
   remoteEnable: '启用远程连接',
+  remoteStepsTitle: '设置步骤',
+  remoteStepEnable: '启用远程连接',
+  remoteStepApprove: '在浏览器中批准设备「fc-downloader」',
+  remoteStepHttps: '在 Tailscale 管理页面开启 MagicDNS 和 HTTPS',
+  remoteStepPair: '注册手机（扫描二维码）',
   remoteEnableHint:
     '开启后，应用会作为一台 Tailscale 设备加入你的 tailnet，只接受来自那里的连接。不会公开到互联网',
   remotePort: '端口',
