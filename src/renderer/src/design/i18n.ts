@@ -287,6 +287,8 @@ export const LANG: Record<Lang, Dict> = {
     tsDisconnectConfirm: 'Tailscale からログアウトします。もう一度使うには、ブラウザでの承認が必要です',
     tsUnavailable: 'Tailscale の補助プログラムが見つかりません。アプリを入れ直してください',
     tsError: 'Tailscale に接続できませんでした。自動で再試行しています',
+    tsOwner: '接続できるのは {login} の端末だけです',
+    remoteDeviceOtherAccount: 'PC とは別のアカウントのため接続できません',
     about: 'このアプリについて',
     localOnly: 'すべての処理はこの PC 内で完結します'
   },
@@ -573,6 +575,8 @@ export const LANG: Record<Lang, Dict> = {
     tsDisconnectConfirm: 'Log out of Tailscale? Using it again needs approval in the browser',
     tsUnavailable: 'The Tailscale helper is missing. Reinstall the app',
     tsError: 'Could not connect to Tailscale. Retrying automatically',
+    tsOwner: 'Only devices of {login} can connect',
+    remoteDeviceOtherAccount: "Can't connect: a different account than the PC's",
     about: 'About',
     localOnly: 'Everything runs locally on this PC'
   },

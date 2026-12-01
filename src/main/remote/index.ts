@@ -173,6 +173,13 @@ export function syncRemoteServer(): Promise<RemoteStatus> {
           const { device, token } = c.devices.create(name, login)
           return { token, device: device.name }
         },
+        // Only the account that approved the app's Tailscale device. While the
+        // owner isn't known (the device isn't connected), requests can only
+        // come from this PC itself, so the device token alone decides.
+        isAllowedLogin: (login) => {
+          const owner = c.tailscale.get().owner
+          return !owner || owner.toLowerCase() === login.toLowerCase()
+        },
         version: app.getVersion()
       })
       server.on('close', () => snapshot.dispose())

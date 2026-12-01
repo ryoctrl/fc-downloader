@@ -64,4 +64,18 @@ describe('toTailscaleStatus', () => {
     expect(toTailscaleStatus({ ...base, state: 'Starting' }).state).toBe('starting')
     expect(toTailscaleStatus({ ...base, state: 'NoState' }).state).toBe('starting')
   })
+
+  it('passes on the owner login while running', () => {
+    expect(
+      toTailscaleStatus({
+        ...base,
+        serving: true,
+        dnsName: 'fc.example.ts.net',
+        owner: 'o@example.invalid'
+      })
+    ).toEqual({ state: 'running', dnsName: 'fc.example.ts.net', owner: 'o@example.invalid' })
+    expect(
+      toTailscaleStatus({ ...base, state: 'NeedsLogin', owner: 'o@example.invalid' }).owner
+    ).toBeUndefined()
+  })
 })
