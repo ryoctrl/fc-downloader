@@ -1,6 +1,8 @@
 node_modules/
 out/
 dist/
+# Tailscale sidecar build output (npm run build:sidecar)
+sidecar/tsnet/bin/
 release/
 *.log
 npm-debug.log*

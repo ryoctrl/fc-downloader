@@ -59,11 +59,13 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `app:getStartupEnabled` | — | `boolean` | ログイン時の自動起動の状態 |
 | `app:setStartupEnabled` | `enabled` | `boolean` | 自動起動の切り替え |
 | `app:setTrayLabels` | `labels` | `void` | トレイのメニュー文言を現在の表示言語で渡す（受け取るまでトレイは作らない） |
-| `app:copyText` | `text` | `void` | クリップボードへコピー（`tailscale serve` のコマンド、端末の合言葉） |
+| `app:copyText` | `text` | `void` | クリップボードへコピー（スマホに入力する URL、端末の合言葉） |
 | `remote:status` | — | `RemoteStatus` | リモート API の状態（実行中の開始・停止が終わってから返す） |
 | `remote:listDevices` | — | `RemoteDeviceInfo[]` | 登録した端末（合言葉は含まない） |
 | `remote:createDevice` | `name` | `RemoteDevicePairing \| null` | 端末を登録。合言葉は結果にだけ入る（保存はハッシュのみ） |
 | `remote:revokeDevice` | `id` | `boolean` | 端末の登録を解除 |
+| `remote:tailscaleLogin` | — | `boolean` | Tailscale の承認ページをブラウザで開く（承認 URL が無ければ取り直して `false`） |
+| `remote:tailscaleLogout` | — | `void` | アプリの Tailscale 端末をログアウト |
 
 `remote:*` と `app:copyText` はアプリのウィンドウからだけ呼べる。リモート API から呼べるチャネルは
 [remote-api.md](remote-api.md) の許可リストに限る。
@@ -80,6 +82,7 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `download:queue` | `{ active, queued }` | 実行中と待機中のサービス |
 | `services:authChanged` | `{ serviceId, loggedIn }` | 認証状態変化 |
 | `creators:progress` | `{ serviceId, done, total }` | クリエイター一覧の取得進捗 |
+| `remote:status` | `RemoteStatus` | リモート API と Tailscale 端末の状態が変わった（設定画面の表示更新） |
 
 renderer では `window.api.on(event, listener)` で購読し、戻り値の関数で解除する。
 

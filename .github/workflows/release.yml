@@ -56,6 +56,12 @@ jobs:
 
       - run: npm ci
 
+      # The Tailscale sidecar (sidecar/tsnet) is Go; `npm run dist` builds it.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sidecar/tsnet/go.mod
+          cache-dependency-path: sidecar/tsnet/go.sum
+
       - name: Build distributables (unsigned)
         run: npm run dist
         env:

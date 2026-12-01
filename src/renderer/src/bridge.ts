@@ -123,11 +123,15 @@ export const bridge = {
 
   // remote API (phone app over Tailscale)
   remoteStatus: (): Promise<RemoteStatus> =>
-    api?.['remote:status']() ?? Promise.resolve({ running: false }),
+    api?.['remote:status']() ?? Promise.resolve({ running: false, tailscale: { state: 'off' } }),
   listRemoteDevices: (): Promise<RemoteDeviceInfo[]> =>
     api?.['remote:listDevices']() ?? Promise.resolve([]),
   createRemoteDevice: (name: string): Promise<RemoteDevicePairing | null> =>
     api?.['remote:createDevice'](name) ?? Promise.resolve(null),
   revokeRemoteDevice: (id: string): Promise<boolean> =>
-    api?.['remote:revokeDevice'](id) ?? Promise.resolve(false)
+    api?.['remote:revokeDevice'](id) ?? Promise.resolve(false),
+  tailscaleLogin: (): Promise<boolean> => api?.['remote:tailscaleLogin']() ?? Promise.resolve(false),
+  tailscaleLogout: (): Promise<void> => api?.['remote:tailscaleLogout']() ?? Promise.resolve(),
+  onRemoteStatus: (cb: (s: RemoteStatus) => void): (() => void) =>
+    api ? api.on('remote:status', cb) : noop
 }

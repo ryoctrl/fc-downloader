@@ -43,7 +43,7 @@ import { ExtractError, extractZip } from '@main/archive/extract'
 import { checkForUpdate } from '@main/update/check'
 import { isStartupEnabled, setStartupEnabled } from '@main/startup/login-item'
 import { setTrayLabels, syncTray } from '@main/tray/tray'
-import { getDeviceStore, syncRemoteServer } from '@main/remote'
+import { getDeviceStore, logoutTailscale, openTailscaleLogin, syncRemoteServer } from '@main/remote'
 import { ensureCreatorAvatar } from '@main/download/avatar'
 
 const engine = new DownloadEngine()
@@ -414,6 +414,8 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
     return store ? store.create(typeof name === 'string' ? name : '') : null
   })
   handle('remote:revokeDevice', async (id) => getDeviceStore()?.revoke(String(id)) ?? false)
+  handle('remote:tailscaleLogin', async () => openTailscaleLogin())
+  handle('remote:tailscaleLogout', async () => logoutTailscale())
 
   handle('library:backfillAvatars', async () => {
     const missing = creatorsMissingIcon()

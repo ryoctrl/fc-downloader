@@ -30,6 +30,10 @@ extraResources:
     to: tray/icon.ico
   - from: build/icon.png
     to: tray/icon.png
+  # Tailscale sidecar (src/main/remote/tailscale.ts), built for this OS by
+  # `npm run build:sidecar` (part of `npm run dist`). Real file, outside the asar.
+  - from: sidecar/tsnet/bin
+    to: tsnet
 
 win:
   icon: build/icon.ico

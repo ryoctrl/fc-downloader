@@ -46,8 +46,10 @@ src/
                the pure, tested part)
     remote/    HTTP API for the phone app over Tailscale (127.0.0.1 only, off
                by default; server.ts + devices/paths/sign/translate are
-               Electron-free and tested; index.ts wires it). ADR 0004,
-               docs/spec/remote-api.md
+               Electron-free and tested; index.ts wires it). tailscale.ts runs
+               the tsnet sidecar that joins the tailnet as "fc-downloader"
+               (approved in the browser) and forwards HTTPS to the API.
+               ADR 0004, docs/spec/remote-api.md
     ipc/       handlers.ts: the main API table (createMainApi) + its ipcMain
                registration; events.ts: push-event bus (window is one subscriber)
     index.ts   App bootstrap
@@ -63,6 +65,9 @@ src/
     src/App.tsx    prefs/state/routing/theme; src/theme.css  design tokens
   shared/      types.ts + ipc.ts, folderPattern.ts, period.ts, sessionCookie.ts
                (no Node/DOM imports — used by both sides)
+sidecar/tsnet/  Go program (tailscale.com/tsnet) bundled as resources/tsnet/
+               fc-tsnet[.exe]: the app's own Tailscale device + HTTPS proxy.
+               Talks to main over stdin/stdout JSON lines. `go test ./...`
 docs/          Spec, ADRs, roadmap (source of truth for design)
   design-handoff/  original Claude Design prototype = visual spec for the UI
 ```
@@ -95,12 +100,15 @@ npm run typecheck  # tsc for both node + web projects — run before committing
 npm run lint
 npm test           # vitest
 npm run build      # typecheck + electron-vite build
+npm run build:sidecar  # build the Go Tailscale sidecar (needs Go) — dist runs it
 npm run dist       # package installers via electron-builder
 ```
 
 > No native modules: the metadata store is pure JS (JSON-backed), so `npm
 > install` needs no Python/MSVC toolchain. If/when SQLite is adopted (M4),
-> revisit this note.
+> revisit this note. The one exception to "JS only" is the Tailscale sidecar
+> (`sidecar/tsnet`, Go): only `npm run dist` / `pack` / `build:sidecar` need Go;
+> without the binary the app runs and the settings screen says it's missing.
 
 ## Conventions
 

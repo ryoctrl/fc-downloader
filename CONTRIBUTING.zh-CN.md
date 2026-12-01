@@ -33,6 +33,7 @@
 ## 开发环境
 
 需要 Node.js 24 和 npm，与当前 CI 使用的主版本一致。应用本身不使用需要自行编译的原生模块，通常无须额外安装 Python 或 MSVC 等构建工具。
+只有在构建安装包（`npm run dist`）时，才需要 [Go](https://go.dev/)（版本见 `sidecar/tsnet/go.mod`）来构建随附的 Tailscale 辅助程序；在开发版中运行该程序前，请先执行一次 `npm run build:sidecar`。
 
 ```bash
 npm ci             # 按锁文件安装依赖

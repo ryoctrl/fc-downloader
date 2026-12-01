@@ -19,7 +19,7 @@
 - [0001-desktop-framework.md](adr/0001-desktop-framework.md) — Electron 採用
 - [0002-ui-stack.md](adr/0002-ui-stack.md) — React + TS + Vite 採用
 - [0003-metadata-store.md](adr/0003-metadata-store.md) — 台帳は JSON ストア（SQLite は将来の選択肢）
-- [0004-remote-access.md](adr/0004-remote-access.md) — スマホからの利用は Electron のまま HTTP API と Tailscale Serve
+- [0004-remote-access.md](adr/0004-remote-access.md) — スマホからの利用は Electron のまま HTTP API を足し、アプリ自身を Tailscale の端末として参加させる
 
 ## 利用者向け文書の言語
 

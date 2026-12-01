@@ -122,7 +122,7 @@ export interface IpcApi {
   /** Hand the tray menu its labels in the current UI language. The tray (when
    *  `closeToTray` is on) is only created once labels have arrived. */
   'app:setTrayLabels': { args: [labels: TrayLabels]; result: void }
-  /** Put text on the OS clipboard (e.g. the `tailscale serve` command, a device token). */
+  /** Put text on the OS clipboard (e.g. the URL to enter on the phone, a device token). */
   'app:copyText': { args: [text: string]; result: void }
   /** Remote API state, after any pending start/stop has finished. */
   'remote:status': { args: []; result: RemoteStatus }
@@ -133,6 +133,11 @@ export interface IpcApi {
   'remote:createDevice': { args: [name: string]; result: RemoteDevicePairing | null }
   /** Revoke a paired device. Returns whether it existed. */
   'remote:revokeDevice': { args: [id: string]; result: boolean }
+  /** Open the Tailscale approval page in the browser. False when no login URL
+   *  is available yet (a fresh one is requested; `remote:status` brings it). */
+  'remote:tailscaleLogin': { args: []; result: boolean }
+  /** Log the app's Tailscale device out of the tailnet. */
+  'remote:tailscaleLogout': { args: []; result: void }
 }
 
 export type IpcChannel = keyof IpcApi
@@ -181,7 +186,9 @@ export const IPC_CHANNELS = [
   'remote:status',
   'remote:listDevices',
   'remote:createDevice',
-  'remote:revokeDevice'
+  'remote:revokeDevice',
+  'remote:tailscaleLogin',
+  'remote:tailscaleLogout'
 ] as const satisfies readonly IpcChannel[]
 
 type AssertTrue<T extends true> = T
@@ -216,6 +223,8 @@ export interface IpcEvents {
   /** Progress while enumerating a service's creator list. `total` is 0 until the
    *  count is known (indeterminate). Emitted during `creators:list`. */
   'creators:progress': { serviceId: ServiceId; done: number; total: number }
+  /** Remote API / Tailscale device state changed (settings screen). */
+  'remote:status': RemoteStatus
 }
 
 export type IpcEventChannel = keyof IpcEvents
