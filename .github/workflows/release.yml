@@ -30,8 +30,12 @@ on:
         description: 'Tag to release, e.g. v1.0.0 (created at the current commit if it does not exist)'
         required: true
 
+# Least privilege: read-only by default; only the `release` job (which creates
+# the draft release) can write. The build job runs `npm ci` / `npm run dist`,
+# i.e. third-party package scripts, so it must not hold a write token — and its
+# checkout doesn't leave the token in .git/config.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   # Mandatory secret-scan gate: nothing builds or publishes unless this passes.
@@ -48,6 +52,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -111,8 +117,12 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:

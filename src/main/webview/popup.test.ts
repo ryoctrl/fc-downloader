@@ -49,6 +49,8 @@ describe('keepPopupInApp', () => {
       false
     )
     expect(keepPopupInApp(patreon, 'https://discord.com/invite/abc', 'foreground-tab')).toBe(false)
+    // A look-alike host is not the identity provider, even on a sign-in path.
+    expect(keepPopupInApp(patreon, 'https://evilfacebook.com/login', 'foreground-tab')).toBe(false)
     expect(keepPopupInApp(patreon, 'https://www.youtube.com/watch?v=1', 'foreground-tab')).toBe(
       false
     )

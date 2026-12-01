@@ -47,6 +47,9 @@ jobs:
           build-mode: none
         - language: javascript-typescript
           build-mode: none
+        # The Tailscale sidecar (sidecar/tsnet) — the network-facing part.
+        - language: go
+          build-mode: autobuild
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
@@ -59,11 +62,13 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
-    # Add any setup steps before running the `github/codeql-action/init` action.
-    # This includes steps like installing compilers or runtimes (`actions/setup-node`
-    # or others). This is typically only required for manual builds.
-    # - name: Setup runtime (example)
-    #   uses: actions/setup-example@v1
+    # Go: use the toolchain the sidecar's go.mod asks for.
+    - name: Setup Go
+      if: matrix.language == 'go'
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: sidecar/tsnet/go.mod
+        cache-dependency-path: sidecar/tsnet/go.sum
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL

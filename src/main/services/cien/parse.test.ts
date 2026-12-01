@@ -249,4 +249,8 @@ describe('decodeEntities', () => {
   it('decodes the common entities', () => {
     expect(decodeEntities('a &amp; b &#039;c&#039; &quot;d&quot;')).toBe('a & b \'c\' "d"')
   })
+
+  it('decodes an escaped entity only once', () => {
+    expect(decodeEntities('&amp;lt;b&amp;gt; &amp;quot;')).toBe('&lt;b&gt; &quot;')
+  })
 })
