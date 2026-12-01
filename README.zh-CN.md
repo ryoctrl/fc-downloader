@@ -179,6 +179,9 @@ npx electron-builder --win portable --x64 --publish never
 
 本应用的**源代码**采用 [MIT License](LICENSE) 开源。
 
+发行包中所含第三方软件（库、字体、Tailscale 辅助程序的 Go 模块、Electron）的版权声明与许可条款，见随应用附带的
+`THIRD_PARTY_NOTICES.txt`（可在“设置 → 关于 → 第三方许可”中打开）。
+
 > MIT 许可证仅适用于本应用的代码。通过应用下载的内容，其权利仍归各创作者或服务提供方所有；本许可证不授予再次分发或使用这些内容的权利。请同时参阅上方的[免责声明](#免责声明)。
 
 ---

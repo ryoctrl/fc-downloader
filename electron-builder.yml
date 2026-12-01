@@ -34,6 +34,10 @@ extraResources:
   # `npm run build:sidecar` (part of `npm run dist`). Real file, outside the asar.
   - from: sidecar/tsnet/bin
     to: tsnet
+  # Licenses of the third-party software in the app (scripts/third-party-notices.mjs,
+  # `npm run notices`, part of `npm run dist`). Opened from Settings > About.
+  - from: out/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
 
 win:
   icon: build/icon.ico
