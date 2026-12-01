@@ -7,6 +7,7 @@ import { registerFcfileHandler, registerFcfileScheme } from './protocol/fcfile'
 import { registerFciconHandler, registerFciconScheme } from './protocol/fcicon'
 import { keepPopupInApp } from './webview/popup'
 import { hideToTrayOnClose, initTray, markQuitting, showMainWindow } from './tray/tray'
+import { initRemote, stopRemoteServer } from './remote'
 
 // Privileged-scheme registration must happen before the app is ready.
 registerFcfileScheme()
@@ -207,8 +208,10 @@ app.whenReady().then(() => {
   initSettings(userData, defaultDownloadRoot)
   registerFcfileHandler() // after settings: the handler reads the download root
   registerFciconHandler()
-  registerIpcHandlers(createMainApi(() => mainWindow))
+  const api = createMainApi(() => mainWindow)
+  registerIpcHandlers(api)
   forwardEventsToWindow(() => mainWindow)
+  initRemote(api) // phone app over Tailscale; listens only when enabled
 
   // Capture the current (possibly snapped) bounds just before the renderer
   // mounts a service <webview>, so onBoundsChanged can restore them if the
@@ -232,4 +235,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('will-quit', () => closeDb())
+app.on('will-quit', () => {
+  stopRemoteServer()
+  closeDb()
+})

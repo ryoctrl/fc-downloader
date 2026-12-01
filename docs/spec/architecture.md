@@ -75,6 +75,8 @@ WebView でログインすれば、その Cookie が main 側のダウンロー�
 | `update/check.ts` | GitHub の最新リリースとの比較（通知のみ） |
 | `ipc/handlers.ts` | チャネル名→処理の表（`createMainApi`）、その IPC 登録、イベントのウィンドウへの転送 |
 | `ipc/events.ts` | push イベントの配信（購読者を複数持てる） |
+| `remote/` | スマホ向けの HTTP API（127.0.0.1 のみ、既定オフ。[remote-api.md](remote-api.md)） |
+| `storage/serve-file.ts` | ダウンロード済みファイルの配信（Range・縮小版）。`fcfile://` とリモート API で共用 |
 | `tray/` | 閉じてもトレイに常駐（`policy.ts` は判定だけの純粋な関数） |
 
 詳細は [service-abstraction.md](service-abstraction.md),
