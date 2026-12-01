@@ -21,6 +21,7 @@ import type {
   UpdateInfo,
   ViewerNode
 } from './types'
+import type { RemoteDeviceInfo, RemoteDevicePairing, RemoteStatus } from './remote'
 
 /** Outcome of `creators:add`. `unsupported`: the service can't add creators;
  *  `notFound`: the page isn't a creator's (or the creator couldn't be read). */
@@ -121,6 +122,17 @@ export interface IpcApi {
   /** Hand the tray menu its labels in the current UI language. The tray (when
    *  `closeToTray` is on) is only created once labels have arrived. */
   'app:setTrayLabels': { args: [labels: TrayLabels]; result: void }
+  /** Put text on the OS clipboard (e.g. the `tailscale serve` command, a device token). */
+  'app:copyText': { args: [text: string]; result: void }
+  /** Remote API state, after any pending start/stop has finished. */
+  'remote:status': { args: []; result: RemoteStatus }
+  /** Paired devices (never their tokens). */
+  'remote:listDevices': { args: []; result: RemoteDeviceInfo[] }
+  /** Pair a device; the token in the result is the only copy. Null when the
+   *  remote API isn't set up. */
+  'remote:createDevice': { args: [name: string]; result: RemoteDevicePairing | null }
+  /** Revoke a paired device. Returns whether it existed. */
+  'remote:revokeDevice': { args: [id: string]; result: boolean }
 }
 
 export type IpcChannel = keyof IpcApi
@@ -164,7 +176,12 @@ export const IPC_CHANNELS = [
   'app:checkUpdate',
   'app:getStartupEnabled',
   'app:setStartupEnabled',
-  'app:setTrayLabels'
+  'app:setTrayLabels',
+  'app:copyText',
+  'remote:status',
+  'remote:listDevices',
+  'remote:createDevice',
+  'remote:revokeDevice'
 ] as const satisfies readonly IpcChannel[]
 
 type AssertTrue<T extends true> = T

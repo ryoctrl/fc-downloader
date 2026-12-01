@@ -5,6 +5,7 @@ const handled = vi.hoisted(() => [] as string[])
 
 vi.mock('electron', () => ({
   app: { getPath: () => '', isPackaged: false, getAppPath: () => '', quit: vi.fn() },
+  clipboard: {},
   dialog: {},
   ipcMain: { handle: (channel: string) => handled.push(channel) },
   shell: {},

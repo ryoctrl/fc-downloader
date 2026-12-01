@@ -23,7 +23,9 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 | `/media/*` | URL に入った署名が正しく期限内であること（`<img>` / `<video>` は Authorization を付けられないため）。加えて `Tailscale-User-Login` があること |
 
 失敗時は 401（`/media` の署名不正・期限切れは 403）。合言葉は PC に SHA-256 のハッシュだけを保存する
-（userData の `remote-devices.json`）。
+（userData の `remote-devices.json`）。端末の登録と解除は PC の設定画面（「スマホから使う（Tailscale）」）
+からだけ行える。登録時に合言葉を一度だけ表示し、スマホのアプリには PC の URL
+（`https://<PC の端末名>.<tailnet 名>.ts.net`）と一緒に入力する。
 
 ## パスと URL の扱い
 

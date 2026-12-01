@@ -1,5 +1,14 @@
 /* fc-downloader — settings: cookies/account, storage, general */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  DEFAULT_REMOTE_PORT,
+  isValidRemotePort,
+  tailscaleServeCommand,
+  type RemoteAccessSettings,
+  type RemoteDeviceInfo,
+  type RemoteDevicePairing,
+  type RemoteStatus
+} from '@shared/remote'
 import {
   DEFAULT_CREATOR_FOLDER_PATTERN,
   DEFAULT_POST_FOLDER_PATTERN,
@@ -231,6 +240,210 @@ function PatternInput({
         </div>
       )}
     </div>
+  )
+}
+
+const monoBox: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  boxSizing: 'border-box',
+  padding: '7px 10px',
+  borderRadius: 8,
+  border: '1px solid var(--border)',
+  background: 'var(--surface-2)',
+  color: 'var(--text)',
+  fontFamily: 'var(--mono)',
+  fontSize: 12
+}
+
+/**
+ * Remote access for the phone app over Tailscale (docs/spec/remote-api.md):
+ * on/off and port, the `tailscale serve` command to run once, and pairing /
+ * unpairing devices. A new device's token is shown exactly once.
+ */
+function RemoteAccessCard() {
+  const { L } = useApp()
+  const [cfg, setCfg] = useState<RemoteAccessSettings>({ enabled: false, port: DEFAULT_REMOTE_PORT })
+  const [status, setStatus] = useState<RemoteStatus>({ running: false })
+  const [portDraft, setPortDraft] = useState<string | null>(null)
+  const [devices, setDevices] = useState<RemoteDeviceInfo[]>([])
+  const [newName, setNewName] = useState('')
+  const [pairing, setPairing] = useState<RemoteDevicePairing | null>(null)
+  const [copied, setCopied] = useState<'cmd' | 'token' | null>(null)
+
+  const refresh = (): void => {
+    void bridge.remoteStatus().then(setStatus)
+    void bridge.listRemoteDevices().then(setDevices)
+  }
+  useEffect(() => {
+    void bridge.getSettings().then((s) => {
+      if (s?.remoteAccess) setCfg(s.remoteAccess)
+    })
+    refresh()
+    // Keep "last used" and the status current while the screen is open.
+    const timer = setInterval(refresh, 5000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const save = (next: RemoteAccessSettings): void => {
+    setCfg(next)
+    void bridge
+      .updateSettings({ remoteAccess: next })
+      .then(() => bridge.remoteStatus())
+      .then(setStatus)
+  }
+  const portInvalid = portDraft !== null && !isValidRemotePort(Number(portDraft))
+  const commitPort = (): void => {
+    if (portDraft === null) return
+    const n = Number(portDraft)
+    if (!isValidRemotePort(n)) return
+    setPortDraft(null)
+    if (n !== cfg.port) save({ ...cfg, port: n })
+  }
+  const copy = (text: string, what: 'cmd' | 'token'): void => {
+    void bridge.copyText(text).then(() => {
+      setCopied(what)
+      setTimeout(() => setCopied((c) => (c === what ? null : c)), 1500)
+    })
+  }
+  const pair = (): void => {
+    void bridge.createRemoteDevice(newName.trim() || 'iPhone').then((p) => {
+      if (!p) return
+      setPairing(p)
+      setNewName('')
+      refresh()
+    })
+  }
+  const revoke = (d: RemoteDeviceInfo): void => {
+    if (!window.confirm(L.remoteRevokeConfirm.replace('{name}', () => d.name))) return
+    void bridge.revokeRemoteDevice(d.id).then(refresh)
+  }
+
+  const port = (s: string): string => s.replace('{port}', String(status.port ?? cfg.port))
+  const statusText = !cfg.enabled
+    ? L.remoteStatusOff
+    : status.running
+      ? port(L.remoteStatusRunning)
+      : status.error === 'portInUse'
+        ? port(L.remoteStatusPortInUse)
+        : status.error === 'failed'
+          ? L.remoteStatusFailed
+          : L.remoteStatusStarting
+  const statusColor = !cfg.enabled ? 'var(--text-3)' : status.running ? 'var(--ok)' : status.error ? 'var(--warn)' : 'var(--text-3)'
+  const command = tailscaleServeCommand(cfg.port)
+
+  return (
+    <SettingsCard title={L.remoteTitle} desc={L.remoteDesc}>
+      <Setting label={L.remoteEnable} hint={L.remoteEnableHint}>
+        <Toggle on={cfg.enabled} onClick={() => save({ ...cfg, enabled: !cfg.enabled })} />
+      </Setting>
+      <Setting label={L.remotePort} hint={portInvalid ? L.remotePortInvalid : L.remotePortHint}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={portDraft ?? String(cfg.port)}
+            onChange={(e) => setPortDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))}
+            onBlur={commitPort}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+            style={{ ...monoBox, flex: 'none', width: 90, borderColor: portInvalid ? 'var(--warn)' : 'var(--border)' }}
+          />
+          <span style={{ fontSize: 11.5, color: statusColor }}>{statusText}</span>
+        </div>
+      </Setting>
+      <div style={{ padding: '13px 0', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>{L.remoteServe}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2, lineHeight: 1.55 }}>
+          {L.remoteServeHint}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+          <input readOnly value={command} onFocus={(e) => e.currentTarget.select()} style={monoBox} />
+          <Btn size="sm" variant="ghost" icon={copied === 'cmd' ? 'check' : 'file'} onClick={() => copy(command, 'cmd')}>
+            {copied === 'cmd' ? L.remoteCopied : L.remoteCopy}
+          </Btn>
+        </div>
+      </div>
+      <div style={{ padding: '13px 0 2px' }}>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>{L.remoteDevices}</div>
+        {devices.length === 0 && (
+          <div style={{ fontSize: 11.5, color: 'var(--text-3)', padding: '4px 0 8px' }}>{L.remoteDevicesEmpty}</div>
+        )}
+        {devices.map((d) => (
+          <div
+            key={d.id}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--border)' }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }}>{d.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 1 }}>
+                {d.login ?? L.remoteDeviceUnused}
+                {d.lastUsedAt &&
+                  ' · ' + L.remoteDeviceLastUsed.replace('{date}', () => new Date(d.lastUsedAt!).toLocaleString())}
+              </div>
+            </div>
+            <Btn size="sm" variant="ghost" icon="trash" onClick={() => revoke(d)}>
+              {L.remoteRevoke}
+            </Btn>
+          </div>
+        ))}
+        {pairing ? (
+          <div
+            style={{
+              marginTop: 10,
+              padding: '12px 13px',
+              background: 'var(--surface-2)',
+              borderRadius: 10,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--warn)' }}>{L.remoteTokenOnce}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input
+                readOnly
+                value={pairing.token}
+                onFocus={(e) => e.currentTarget.select()}
+                style={{ ...monoBox, background: 'var(--surface)' }}
+              />
+              <Btn
+                size="sm"
+                variant="ghost"
+                icon={copied === 'token' ? 'check' : 'file'}
+                onClick={() => copy(pairing.token, 'token')}
+              >
+                {copied === 'token' ? L.remoteCopied : L.remoteCopy}
+              </Btn>
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.55 }}>{L.remotePairHint}</div>
+            <div>
+              <Btn size="sm" variant="solid" icon="check" onClick={() => setPairing(null)}>
+                {L.remoteTokenDone}
+              </Btn>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+            <input
+              type="text"
+              value={newName}
+              maxLength={60}
+              placeholder={L.remoteDeviceNamePlaceholder}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') pair()
+              }}
+              style={{ ...monoBox, fontFamily: 'inherit', fontSize: 12.5 }}
+            />
+            <Btn size="sm" variant="solid" icon="plus" onClick={pair}>
+              {L.remotePair}
+            </Btn>
+          </div>
+        )}
+      </div>
+    </SettingsCard>
   )
 }
 
@@ -745,6 +958,8 @@ export function SettingsScreen() {
             <Toggle on={state.closeToTray} onClick={() => actions.setCloseToTray(!state.closeToTray)} />
           </Setting>
         </SettingsCard>
+
+        <RemoteAccessCard />
 
         <SettingsCard title={L.about}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9, fontSize: 12.5, color: 'var(--text-2)' }}>
