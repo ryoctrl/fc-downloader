@@ -18,6 +18,8 @@ export function createDownloadSnapshot(now: () => Date = () => new Date()): Snap
     queue: { active: null, queued: [] },
     progress: null,
     done: null,
+    doneService: null,
+    doneCount: 0,
     updatedAt: null
   }
   const off = onMainEvent((e) => {
@@ -29,7 +31,11 @@ export function createDownloadSnapshot(now: () => Date = () => new Date()): Snap
         state.progress = e.payload
         break
       case 'download:done':
+        // The queue still names the finished service when its done event fires
+        // (handlers.ts moves on to the next one right after).
         state.done = e.payload
+        state.doneService = state.queue.active
+        state.doneCount++
         break
       default:
         return

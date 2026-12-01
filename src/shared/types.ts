@@ -182,6 +182,8 @@ export interface DownloadProgress {
    *  longer accepts the session (e.g. an expired login). The UI reports it
    *  instead of a "complete" run that silently downloaded nothing. */
   notLoggedIn?: boolean
+  /** Set on the final progress (`download:done`) of a run the user stopped. */
+  canceled?: boolean
 }
 
 /** User-tunable settings for a download run. */
