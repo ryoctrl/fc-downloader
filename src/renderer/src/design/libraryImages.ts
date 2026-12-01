@@ -1,8 +1,14 @@
 import type { LibraryFile } from '@shared/types'
 import type { ViewPost } from './library'
 
+/** An image or video (`kind`) of the gallery, with the post it belongs to. */
 export interface LibraryImage extends LibraryFile {
   post: ViewPost
+}
+
+/** Whether a file is shown in the gallery (and its lightbox). */
+export function isGalleryMedia(file: LibraryFile): boolean {
+  return file.kind === 'image' || file.kind === 'video'
 }
 
 /** One post's result: its images, or `failed` when its folder could not be read. */
@@ -57,11 +63,9 @@ async function scanPosts(
         failed++
         return { post, images: [], failed: true }
       }
-      // Include images in mixed-media posts too, using the same file order as
-      // the detail view. Covers and PSD preview sidecars are not extra images.
-      const images = result.value
-        .filter((file) => file.kind === 'image')
-        .map((file) => ({ ...file, post }))
+      // Images and videos of every post, mixed-media ones too, in the folder's
+      // file order. PSD preview sidecars are not listed as files at all.
+      const images = result.value.filter(isGalleryMedia).map((file) => ({ ...file, post }))
       return { post, images, failed: false }
     })
     onBatch({
