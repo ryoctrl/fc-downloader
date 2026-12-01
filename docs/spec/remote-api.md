@@ -13,6 +13,9 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
   - 初回は承認が必要。補助プログラムが承認 URL（`https://login.tailscale.com/...`）を報告し、設定画面の
     「ブラウザで承認」で開く。端末の鍵は userData の `tailscale/` に保存され、次回からは承認なしで参加する。
   - tailnet で MagicDNS と HTTPS 証明書が有効でないと HTTPS を受けられない。その間は設定画面に案内を出す。
+  - HTTPS 証明書は、補助プログラムが待ち受けを始めた直後に取得し、取れてから「接続中」（URL と登録の QR を表示できる状態）を
+    報告する。tsnet は何もしないと最初の接続の途中で証明書を取りに行き、その間（数十秒かかることがある）に接続の期限
+    （15 秒）が切れて、スマホの最初の登録が失敗していた。取得に失敗したときは 30 秒ごとに再試行する。
   - 中継時に、クライアントが送った `Tailscale-*` ヘッダーをすべて捨て、接続元を Tailscale に問い合わせた
     結果（WhoIs）のログイン名を `Tailscale-User-Login` に入れる。タグ付きの端末（人ではないサーバー）は 401。
   - スマホで使う URL は `https://<端末の MagicDNS 名>`（例: `https://fc-downloader.<tailnet 名>.ts.net`）。
