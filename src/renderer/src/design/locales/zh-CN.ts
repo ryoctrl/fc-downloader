@@ -285,6 +285,8 @@ export const ZH_CN: Dict = {
   tsDisconnectConfirm: '要退出 Tailscale 吗？再次使用需要在浏览器中批准',
   tsUnavailable: '找不到 Tailscale 辅助程序。请重新安装应用',
   tsError: '无法连接 Tailscale，正在自动重试',
+  tsOwner: '仅 {login} 的设备可以连接',
+  remoteDeviceOtherAccount: '账号与电脑不同，无法连接',
   about: '关于',
   localOnly: '所有处理均在本机完成'
 }

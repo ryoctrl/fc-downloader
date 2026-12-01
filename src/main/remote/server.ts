@@ -42,6 +42,9 @@ export interface RemoteServerDeps {
   /** Exchange a pairing code (from the QR) for a new device token, bound to
    *  `login`. Null when the code is unknown, used or expired. */
   pair(code: string, login: string): PairResult | null
+  /** Whether a Tailscale login may use the API at all (only the account that
+   *  approved the app's Tailscale device). */
+  isAllowedLogin(login: string): boolean
   version: string
 }
 
@@ -49,6 +52,8 @@ const MAX_BODY_BYTES = 256 * 1024
 /** Failed pairing attempts allowed per minute (all callers together). */
 const MAX_PAIR_FAILURES_PER_MIN = 20
 const LOGIN_HEADER = 'tailscale-user-login'
+/** Error for a Tailscale account other than the one that approved the device. */
+export const ACCOUNT_NOT_ALLOWED = 'account not allowed'
 
 /** Host names a legitimate request can carry: the loopback address it listens
  *  on, or the device's tailnet name when forwarded by the tsnet sidecar. */
@@ -135,8 +140,13 @@ async function handleMedia(
     return
   }
   // Every legitimate request arrives through the tsnet sidecar, which adds this.
-  if (!header(req, LOGIN_HEADER)) {
+  const login = header(req, LOGIN_HEADER)
+  if (!login) {
     sendJson(res, 401, { error: 'unauthorized' })
+    return
+  }
+  if (!deps.isAllowedLogin(login)) {
+    sendJson(res, 403, { error: ACCOUNT_NOT_ALLOWED })
     return
   }
   const parts = url.pathname.slice('/media/'.length).split('/')
@@ -176,6 +186,10 @@ async function handlePair(
     sendJson(res, 401, { error: 'unauthorized' })
     return
   }
+  if (!deps.isAllowedLogin(login)) {
+    sendJson(res, 403, { error: ACCOUNT_NOT_ALLOWED })
+    return
+  }
   const now = Date.now()
   while (failures.length && failures[0] < now - 60_000) failures.shift()
   if (failures.length >= MAX_PAIR_FAILURES_PER_MIN) {
@@ -210,7 +224,12 @@ async function handleApi(
   pairFailures: number[]
 ): Promise<void> {
   if (url.pathname === '/api/v1/pair') return handlePair(req, res, deps, pairFailures)
-  const device = deps.authenticate(bearer(req), header(req, LOGIN_HEADER))
+  const login = header(req, LOGIN_HEADER)
+  if (login && !deps.isAllowedLogin(login)) {
+    sendJson(res, 403, { error: ACCOUNT_NOT_ALLOWED })
+    return
+  }
+  const device = deps.authenticate(bearer(req), login)
   if (!device) {
     sendJson(res, 401, { error: 'unauthorized' }, { 'WWW-Authenticate': 'Bearer' })
     return

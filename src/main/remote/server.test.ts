@@ -22,6 +22,8 @@ let url: string
 let token: string
 let clock = 1_000_000
 let store: DeviceStore
+/** The Tailscale account that owns the app's device (null = not known yet). */
+let owner: string | null = null
 const pairing = new PairingCodes()
 const calls: { channel: string; args: unknown[] }[] = []
 const signer = createMediaSigner(undefined, () => clock)
@@ -82,6 +84,7 @@ beforeAll(async () => {
       const { device, token: t } = store.create(name, login)
       return { token: t, device: device.name }
     },
+    isAllowedLogin: (login) => !owner || owner.toLowerCase() === login.toLowerCase(),
     version: '0.0.0-test'
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
@@ -319,5 +322,39 @@ describe('pairing', () => {
     let last = 0
     for (let i = 0; i < 25; i++) last = (await pair('AAAA-AAAA-AAAA-AAAA')).status
     expect(last).toBe(429)
+  })
+})
+
+describe('owner account only', () => {
+  it('refuses every route to another Tailscale account once the owner is known', async () => {
+    const files = (await (await call('posts:files', [POST_REL])).json()) as {
+      result: { url: string }[]
+    }
+    const media = `${url}${files.result[0].url}`
+    owner = 'owner@example.invalid'
+    try {
+      const ping = await fetch(`${url}/api/v1/ping`, { headers: auth() })
+      expect(ping.status).toBe(403)
+      expect(await ping.json()).toEqual({ error: 'account not allowed' })
+      const { code } = pairing.create('x')
+      const pair = await fetch(`${url}/api/v1/pair`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Tailscale-User-Login': LOGIN },
+        body: JSON.stringify({ code })
+      })
+      expect(pair.status).toBe(403)
+      expect((await fetch(media, { headers: { 'Tailscale-User-Login': LOGIN } })).status).toBe(403)
+    } finally {
+      owner = null
+    }
+  })
+
+  it('lets the owner through, ignoring letter case', async () => {
+    owner = LOGIN.toUpperCase()
+    try {
+      expect((await fetch(`${url}/api/v1/ping`, { headers: auth() })).status).toBe(200)
+    } finally {
+      owner = null
+    }
   })
 })
