@@ -62,7 +62,8 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `app:copyText` | `text` | `void` | クリップボードへコピー（スマホに入力する URL、端末の合言葉） |
 | `remote:status` | — | `RemoteStatus` | リモート API の状態（実行中の開始・停止が終わってから返す） |
 | `remote:listDevices` | — | `RemoteDeviceInfo[]` | 登録した端末（合言葉は含まない） |
-| `remote:createDevice` | `name` | `RemoteDevicePairing \| null` | 端末を登録。合言葉は結果にだけ入る（保存はハッシュのみ） |
+| `remote:createPairing` | `name` | `RemotePairing \| null` | スマホ登録用の一度きりのコード（5 分）と QR のリンクを発行（Tailscale 未接続ならリンクは null） |
+| `remote:cancelPairing` | `code` | `void` | 使わなかった登録コードを取り消す |
 | `remote:revokeDevice` | `id` | `boolean` | 端末の登録を解除 |
 | `remote:tailscaleLogin` | — | `boolean` | Tailscale の承認ページをブラウザで開く（承認 URL が無ければ取り直して `false`） |
 | `remote:tailscaleLogout` | — | `void` | アプリの Tailscale 端末をログアウト |

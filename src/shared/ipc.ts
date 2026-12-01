@@ -21,7 +21,7 @@ import type {
   UpdateInfo,
   ViewerNode
 } from './types'
-import type { RemoteDeviceInfo, RemoteDevicePairing, RemoteStatus } from './remote'
+import type { RemoteDeviceInfo, RemotePairing, RemoteStatus } from './remote'
 
 /** Outcome of `creators:add`. `unsupported`: the service can't add creators;
  *  `notFound`: the page isn't a creator's (or the creator couldn't be read). */
@@ -128,9 +128,11 @@ export interface IpcApi {
   'remote:status': { args: []; result: RemoteStatus }
   /** Paired devices (never their tokens). */
   'remote:listDevices': { args: []; result: RemoteDeviceInfo[] }
-  /** Pair a device; the token in the result is the only copy. Null when the
-   *  remote API isn't set up. */
-  'remote:createDevice': { args: [name: string]; result: RemoteDevicePairing | null }
+  /** Start pairing a phone (QR): a one-time code for a device called `name`.
+   *  Null when the remote API isn't set up. */
+  'remote:createPairing': { args: [name: string]; result: RemotePairing | null }
+  /** Withdraw an unused pairing code. */
+  'remote:cancelPairing': { args: [code: string]; result: void }
   /** Revoke a paired device. Returns whether it existed. */
   'remote:revokeDevice': { args: [id: string]; result: boolean }
   /** Open the Tailscale approval page in the browser. False when no login URL
@@ -185,7 +187,8 @@ export const IPC_CHANNELS = [
   'app:copyText',
   'remote:status',
   'remote:listDevices',
-  'remote:createDevice',
+  'remote:createPairing',
+  'remote:cancelPairing',
   'remote:revokeDevice',
   'remote:tailscaleLogin',
   'remote:tailscaleLogout'

@@ -13,8 +13,15 @@ import type { MainApi } from '@main/ipc/handlers'
 import { getSettings } from '@main/storage/settings'
 import { serveDownloadedFile } from '@main/storage/serve-file'
 import { getThumbnail } from '@main/storage/thumbnails'
-import { isValidRemotePort, TAILSCALE_HOSTNAME, type RemoteStatus } from '@shared/remote'
+import {
+  buildPairLink,
+  isValidRemotePort,
+  TAILSCALE_HOSTNAME,
+  type RemotePairing,
+  type RemoteStatus
+} from '@shared/remote'
 import { DeviceStore } from './devices'
+import { PairingCodes } from './pairing'
 import { createRemoteServer } from './server'
 import { createMediaSigner } from './sign'
 import { createDownloadSnapshot } from './snapshot'
@@ -25,6 +32,7 @@ type LocalStatus = Omit<RemoteStatus, 'tailscale'>
 interface Context {
   api: MainApi
   devices: DeviceStore
+  pairing: PairingCodes
   tailscale: TailscaleNode
   server: Server | null
   local: LocalStatus
@@ -52,7 +60,14 @@ export function initRemote(api: MainApi): void {
     onChange: () => emitMainEvent('remote:status', getRemoteStatus())
   })
   const devices = new DeviceStore(join(userData, 'remote-devices.json'))
-  ctx = { api, devices, tailscale, server: null, local: { running: false } }
+  ctx = {
+    api,
+    devices,
+    pairing: new PairingCodes(),
+    tailscale,
+    server: null,
+    local: { running: false }
+  }
   void syncRemoteServer()
 }
 
@@ -64,6 +79,24 @@ export function getRemoteStatus(): RemoteStatus {
 /** The paired-device store (for the settings screen). */
 export function getDeviceStore(): DeviceStore | null {
   return ctx?.devices ?? null
+}
+
+/**
+ * Start pairing a phone: a one-time code (valid PAIRING_TTL_MS) and, once the
+ * app's Tailscale device is connected, the QR link carrying it with the URL.
+ */
+export function createPairing(name: string): RemotePairing | null {
+  if (!ctx) return null
+  const { code, expiresAt } = ctx.pairing.create(name)
+  const ts = ctx.tailscale.get()
+  const link =
+    ts.state === 'running' && ts.dnsName ? buildPairLink(`https://${ts.dnsName}`, code) : null
+  return { code, expiresAt: new Date(expiresAt).toISOString(), link }
+}
+
+/** Withdraw an unused pairing code (the settings panel was closed). */
+export function cancelPairing(code: string): void {
+  ctx?.pairing.cancel(code)
 }
 
 /** Open the Tailscale approval page in the browser. Returns false when there
@@ -134,6 +167,12 @@ export function syncRemoteServer(): Promise<RemoteStatus> {
         getRoot: () => getSettings().downloadRoot,
         serveFile: (abs, range, w) => serveDownloadedFile(abs, range, w, getThumbnail),
         snapshot: () => snapshot.get(),
+        pair: (code, login) => {
+          const name = c.pairing.consume(code)
+          if (name === null) return null
+          const { device, token } = c.devices.create(name, login)
+          return { token, device: device.name }
+        },
         version: app.getVersion()
       })
       server.on('close', () => snapshot.dispose())
