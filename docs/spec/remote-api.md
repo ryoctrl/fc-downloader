@@ -17,6 +17,8 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
     結果（WhoIs）のログイン名を `Tailscale-User-Login` に入れる。タグ付きの端末（人ではないサーバー）は 401。
   - スマホで使う URL は `https://<端末の MagicDNS 名>`（例: `https://fc-downloader.<tailnet 名>.ts.net`）。
     設定画面に表示する。
+- 設定画面の上部に、準備の手順（リモート接続を有効にする → ブラウザで承認 → MagicDNS と HTTPS → スマホを登録）を
+  並べ、済んだものと次にやるものを示す（`design/remoteSetup.ts`）。
 - 補助プログラムと main の間は標準入出力の JSON 行でやり取りする（状態の報告、`login` / `logout` の指示）。
   main が終了して入力が閉じると、補助プログラムも終了する。
 - `Host` ヘッダーは `127.0.0.1` / `localhost` / `*.ts.net` だけを受け付ける（それ以外は 421）。
