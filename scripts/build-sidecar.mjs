@@ -14,7 +14,18 @@ const dir = resolve('sidecar/tsnet')
 const out = join(dir, 'bin')
 const exe = process.platform === 'win32' ? 'fc-tsnet.exe' : 'fc-tsnet'
 
-rmSync(out, { recursive: true, force: true })
+try {
+  rmSync(out, { recursive: true, force: true })
+} catch (err) {
+  // Windows refuses to delete a running executable (the dev app starts it).
+  if (err.code === 'EPERM' || err.code === 'EBUSY') {
+    console.error(
+      `${exe} is in use (is the dev app running with remote access on?). Quit it and run again.`
+    )
+    process.exit(1)
+  }
+  throw err
+}
 mkdirSync(out, { recursive: true })
 
 function build(target, goarch) {

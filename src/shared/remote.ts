@@ -70,6 +70,9 @@ export interface TailscaleStatus {
   authURL?: string
   /** This device's MagicDNS name, e.g. fc-downloader.example.ts.net. */
   dnsName?: string
+  /** The Tailscale login that approved this device: only that account's
+   *  devices may use the remote API. */
+  owner?: string
   error?: string
 }
 

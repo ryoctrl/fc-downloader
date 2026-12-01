@@ -385,6 +385,21 @@ function RemoteAccessCard() {
         <div style={{ fontSize: 12, color: tsColor, marginTop: 8, lineHeight: 1.55 }}>
           {tsText[ts.state]}
         </div>
+        {ts.owner && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 11.5,
+              color: 'var(--text-2)',
+              marginTop: 6
+            }}
+          >
+            <Icon name="lock" size={13} />
+            {L.tsOwner.replace('{login}', () => ts.owner ?? '')}
+          </div>
+        )}
         {ts.state === 'needsLogin' && (
           <div style={{ marginTop: 8 }}>
             <Btn
@@ -464,6 +479,9 @@ function RemoteAccessCard() {
               <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }}>{d.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 1 }}>
                 {d.login ?? L.remoteDeviceUnused}
+                {ts.owner && d.login && d.login.toLowerCase() !== ts.owner.toLowerCase() && (
+                  <span style={{ color: 'var(--warn)' }}> · {L.remoteDeviceOtherAccount}</span>
+                )}
                 {d.lastUsedAt &&
                   ' · ' +
                     L.remoteDeviceLastUsed.replace('{date}', () =>

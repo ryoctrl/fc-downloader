@@ -57,3 +57,21 @@ func TestProxyForwardsWithVerifiedLoginAndHost(t *testing.T) {
 		t.Fatalf("backend saw auth %q", gotAuth)
 	}
 }
+
+func TestAllowedOnlyTheOwner(t *testing.T) {
+	cases := []struct {
+		owner, login string
+		want         bool
+	}{
+		{"owner@example.invalid", "owner@example.invalid", true},
+		{"Owner@Example.invalid", "owner@example.invalid", true},
+		{"owner@example.invalid", "other@example.invalid", false},
+		{"", "owner@example.invalid", false},
+		{"owner@example.invalid", "", false},
+	}
+	for _, c := range cases {
+		if got := allowed(c.owner, c.login); got != c.want {
+			t.Errorf("allowed(%q, %q) = %v, want %v", c.owner, c.login, got, c.want)
+		}
+	}
+}

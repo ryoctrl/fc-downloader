@@ -15,6 +15,8 @@ export interface SidecarStatus {
   magicDNS?: boolean
   https?: boolean
   serving?: boolean
+  /** Login that approved this device. */
+  owner?: string
   error?: string
 }
 
@@ -42,6 +44,12 @@ function safeAuthURL(u: string | undefined): string | undefined {
 }
 
 export function toTailscaleStatus(s: SidecarStatus): TailscaleStatus {
+  const status = statusFor(s)
+  if (s.owner && s.state === 'Running') status.owner = s.owner
+  return status
+}
+
+function statusFor(s: SidecarStatus): TailscaleStatus {
   switch (s.state) {
     case 'Error':
       return { state: 'error', error: s.error }
