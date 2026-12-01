@@ -52,8 +52,9 @@
   （`partition="persist:<id>"`）に置換。ログイン Cookie が main 側 DL と共有される。
 - **コンテンツデータ**: モックは撤去済み。投稿/クリエイター一覧・進捗はすべて `window.api` の実データ。
   `design/data.ts` に残るのはサービスごとの表示用の色・マークだけ。
-- **設定の永続化**: prefs（theme/lang/accent/density/viewerView）、お気に入り、クリエイター一覧のキャッシュ、
-  ダウンロード設定の選択、定期実行の最終実行日は **localStorage**。サービスのロゴは同梱（利用者による差し替えは廃止）。
+- **設定の永続化**: prefs（theme/lang/accent/density/viewerView）、クリエイター一覧のキャッシュ、
+  ダウンロード設定の選択、定期実行の最終実行日は **localStorage**。お気に入りはスマホと共有するため
+  main 側の `favorites.json`（`favorites:*` IPC）に置く（以前 localStorage の `fc_favs` にあったものは起動時に移して消す）。サービスのロゴは同梱（利用者による差し替えは廃止）。
   保存先・同時数・フォルダ名パターン・定期ダウンロード・zip のパスワードなどは `settings:*` IPC
   （main 側の `settings.json`）。
 - **表示言語**: 日本語 / English / 简体中文。保存された選択が無ければ OS の言語から選ぶ

@@ -7,6 +7,7 @@
 import type { MainApi } from '@main/ipc/handlers'
 import { REMOTE_CHANNELS, type RemoteChannel } from '@shared/remote'
 import { isSafeCreatorId } from '@shared/creatorUrl'
+import { isFavoriteKey } from '@shared/favorites'
 import type { DownloadOptions, PostFileKind, ServiceId } from '@shared/types'
 import { resolveRelative, toRelative } from './paths'
 import type { MediaSigner } from './sign'
@@ -106,6 +107,7 @@ export async function prepareArgs(
     case 'services:list':
     case 'posts:list':
     case 'viewer:tree':
+    case 'favorites:list':
     case 'download:cancel':
     case 'download:status':
       arity(args, 0)
@@ -121,6 +123,11 @@ export async function prepareArgs(
       if (!dir) throw new BadRequest('invalid path')
       return [dir]
     }
+    case 'favorites:set':
+      arity(args, 2)
+      if (!isFavoriteKey(args[0])) throw new BadRequest('invalid favorite key')
+      if (typeof args[1] !== 'boolean') throw new BadRequest('invalid on')
+      return [args[0], args[1]]
     case 'download:start':
       arity(args, 2)
       return [serviceId(args[0]), sanitizeDownloadOptions(args[1])]

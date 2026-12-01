@@ -105,6 +105,15 @@ export const bridge = {
   listPosts: (): Promise<LibraryPost[]> => api?.['posts:list']() ?? Promise.resolve([]),
   listFiles: (dirPath: string): Promise<LibraryFile[]> =>
     api?.['posts:files'](dirPath) ?? Promise.resolve([]),
+  // favorites (kept on the PC, shared with the phone). Null without a backend.
+  listFavorites: (): Promise<string[] | null> =>
+    api?.['favorites:list']() ?? Promise.resolve(null),
+  setFavorite: (key: string, on: boolean): Promise<string[] | null> =>
+    api?.['favorites:set'](key, on) ?? Promise.resolve(null),
+  importFavorites: (keys: string[]): Promise<string[] | null> =>
+    api?.['favorites:import'](keys) ?? Promise.resolve(null),
+  onFavoritesChanged: (cb: (keys: string[]) => void): (() => void) =>
+    api ? api.on('favorites:changed', cb) : noop,
   deletePostFile: (dirPath: string, fileName: string): Promise<boolean> =>
     api?.['posts:deleteFile'](dirPath, fileName) ?? Promise.resolve(false),
   backfillAvatars: (): Promise<number> =>
