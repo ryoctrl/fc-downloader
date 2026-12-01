@@ -58,7 +58,7 @@ These are especially useful:
 ## Code conventions
 
 - **Adding a site**: implement `Service` in `src/main/services/<id>/`, register it in `registry.ts`, and add `<id>` to `ServiceId` in `src/shared/types.ts`.
-- **Adding IPC**: first add the channel to `IpcApi` in `src/shared/ipc.ts`, then the handler in `src/main/ipc/handlers.ts` and the allowlist entry in `src/preload/index.ts`. Don't hand-write `any`.
+- **Adding IPC**: first add the channel to `IpcApi` and `IPC_CHANNELS` in `src/shared/ipc.ts` (the typecheck catches a channel missing from `IPC_CHANNELS`; the preload exposes exactly that list), then the handler in `createMainApi` in `src/main/ipc/handlers.ts`. Don't hand-write `any`.
 - Keep Node / Electron / DOM imports out of `src/shared/*` (it is used by both main and renderer).
 - Mark code that depends on a site's undocumented API and hasn't been checked against the real site with a `VERIFY:` comment.
 - Don't give the renderer Node access (keep `contextIsolation: true` / `nodeIntegration: false`; everything goes through `window.api`).

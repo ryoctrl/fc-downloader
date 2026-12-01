@@ -73,7 +73,9 @@ WebView でログインすれば、その Cookie が main 側のダウンロー�
 | `protocol/` | `fcfile://`（保存済みファイル）/ `fcicon://`（クリエイターのアイコン）配信 |
 | `webview/popup.ts` | WebView のポップアップ振り分け（サインインはアプリ内、それ以外は外部ブラウザ） |
 | `update/check.ts` | GitHub の最新リリースとの比較（通知のみ） |
-| `ipc/handlers.ts` | IPC エンドポイントとイベント送出 |
+| `ipc/handlers.ts` | チャネル名→処理の表（`createMainApi`）、その IPC 登録、イベントのウィンドウへの転送 |
+| `ipc/events.ts` | push イベントの配信（購読者を複数持てる） |
+| `tray/` | 閉じてもトレイに常駐（`policy.ts` は判定だけの純粋な関数） |
 
 詳細は [service-abstraction.md](service-abstraction.md),
 [storage-and-dedup.md](storage-and-dedup.md), [ipc-contract.md](ipc-contract.md)。
