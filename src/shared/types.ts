@@ -226,6 +226,16 @@ export interface AppSettings {
    *  whose listing can't find them all (Patreon free memberships). Merged into
    *  the service's creator list. */
   addedCreators?: Partial<Record<ServiceId, Creator[]>>
+  /** Keep running in the system tray when the window is closed (hide instead
+   *  of quitting; quit from the tray menu). Absent = off. */
+  closeToTray?: boolean
+}
+
+/** Tray menu labels in the current UI language, sent by the renderer so every
+ *  UI string stays in the renderer's i18n tables. */
+export interface TrayLabels {
+  open: string
+  quit: string
 }
 
 /**

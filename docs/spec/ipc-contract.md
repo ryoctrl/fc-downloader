@@ -58,6 +58,7 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `app:checkUpdate` | — | `UpdateInfo \| null` | GitHub の最新リリースと比較 |
 | `app:getStartupEnabled` | — | `boolean` | ログイン時の自動起動の状態 |
 | `app:setStartupEnabled` | `enabled` | `boolean` | 自動起動の切り替え |
+| `app:setTrayLabels` | `labels` | `void` | トレイのメニュー文言を現在の表示言語で渡す（受け取るまでトレイは作らない） |
 | `shell:openExternal` | `url` | `void` | http(s) URL を既定のブラウザで開く |
 | `window:pinBounds` | — | `void` | WebView 表示前のウィンドウ位置を記録（スナップ解除の復元用） |
 

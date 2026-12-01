@@ -6,10 +6,18 @@ import { getSettings, initSettings, updateSettings } from './storage/settings'
 import { registerFcfileHandler, registerFcfileScheme } from './protocol/fcfile'
 import { registerFciconHandler, registerFciconScheme } from './protocol/fcicon'
 import { keepPopupInApp } from './webview/popup'
+import { hideToTrayOnClose, initTray, markQuitting, showMainWindow } from './tray/tray'
 
 // Privileged-scheme registration must happen before the app is ready.
 registerFcfileScheme()
 registerFciconScheme()
+
+// One instance per userData directory. Two instances would race on the JSON
+// ledger/settings writes, and with "keep running in the tray" a second launch
+// (clicking the shortcut while the app sits in the tray) is easy to trigger —
+// so it just brings the existing window forward and exits.
+const gotSingleInstanceLock = app.requestSingleInstanceLock()
+if (!gotSingleInstanceLock) app.quit()
 
 let mainWindow: BrowserWindow | null = null
 
@@ -65,6 +73,19 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow?.show())
+
+  // "Keep running in the tray": closing hides the window instead (the renderer
+  // keeps running, so downloads and the daily schedule continue).
+  const win = mainWindow
+  win.on('close', (e) => {
+    if (hideToTrayOnClose(win)) e.preventDefault()
+  })
+  // OS shutdown / restart / log-off (Windows) must really close, not hide.
+  win.on('query-session-end', markQuitting)
+  win.on('session-end', markQuitting)
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null
+  })
 
   // Persist size/position (debounced) so it's restored on the next launch.
   let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -169,7 +190,16 @@ function routeGuestPopups(contents: Electron.WebContents): void {
   contents.on('did-create-window', (win) => routeGuestPopups(win.webContents))
 }
 
+app.on('second-instance', () => {
+  if (mainWindow) showMainWindow()
+  else if (app.isReady()) createWindow()
+})
+
+// Any real quit (tray "Quit", Cmd+Q, app.quit()) lets the window close.
+app.on('before-quit', markQuitting)
+
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return
   const userData = app.getPath('userData')
   // Default under Documents (not the noisy Downloads folder).
   const defaultDownloadRoot = join(app.getPath('documents'), 'fc-downloader')
@@ -188,10 +218,12 @@ app.whenReady().then(() => {
     pinUntil = Date.now() + 1500
   })
 
+  initTray(() => mainWindow)
   createWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (mainWindow) showMainWindow()
+    else if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 

@@ -36,6 +36,7 @@ import { DownloadEngine } from '@main/download/engine'
 import { ExtractError, extractZip } from '@main/archive/extract'
 import { checkForUpdate } from '@main/update/check'
 import { isStartupEnabled, setStartupEnabled } from '@main/startup/login-item'
+import { setTrayLabels, syncTray } from '@main/tray/tray'
 import { ensureCreatorAvatar } from '@main/download/avatar'
 
 const engine = new DownloadEngine()
@@ -249,7 +250,11 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   handle('download:status', async () => recentItems)
 
   handle('settings:get', async () => getSettings())
-  handle('settings:update', async (patch) => updateSettings(patch))
+  handle('settings:update', async (patch) => {
+    const next = updateSettings(patch)
+    if ('closeToTray' in patch) syncTray()
+    return next
+  })
   handle('settings:pickDownloadRoot', async () => {
     const win = getWindow()
     const res = await dialog.showOpenDialog(win ?? undefined!, {
@@ -364,6 +369,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
 
   handle('app:getStartupEnabled', async () => isStartupEnabled())
   handle('app:setStartupEnabled', async (enabled) => setStartupEnabled(enabled))
+  handle('app:setTrayLabels', async (labels) => setTrayLabels(labels))
 
   handle('library:backfillAvatars', async () => {
     const missing = creatorsMissingIcon()

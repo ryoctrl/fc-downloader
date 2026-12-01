@@ -249,6 +249,7 @@ export function App() {
   const bulkRef = useRef<() => boolean>(() => false)
   const [saveDir, setSaveDir] = useState('~/fc-downloads')
   const [launchAtStartup, setLaunchAtStartupState] = useState(false)
+  const [closeToTray, setCloseToTrayState] = useState(false)
   const [lastSync, setLastSync] = useState<Record<string, string>>({})
   const sysDark = useSystemDark()
 
@@ -259,8 +260,14 @@ export function App() {
       setSaveDir(s.downloadRoot)
       setConcurrencyState(s.defaultConcurrency)
       setLastSync(s.lastSync ?? {})
+      setCloseToTrayState(!!s.closeToTray)
     })
   }, [])
+
+  // The tray menu (main process) shows these labels; resend on language change.
+  useEffect(() => {
+    void bridge.setTrayLabels({ open: L.trayOpen, quit: L.trayQuit })
+  }, [L.trayOpen, L.trayQuit])
 
   // Load the real downloaded posts from the metadata ledger on startup, then
   // best-effort backfill avatars for creators downloaded before the avatar
@@ -781,6 +788,12 @@ export function App() {
       setLaunchAtStartupState(enabled)
       void bridge.setStartupEnabled(enabled).then(setLaunchAtStartupState)
     },
+    setCloseToTray: (enabled) => {
+      setCloseToTrayState(enabled)
+      void bridge.updateSettings({ closeToTray: enabled }).then((s) => {
+        if (s) setCloseToTrayState(!!s.closeToTray)
+      })
+    },
     setLibNode,
     setLibExpanded
   }
@@ -827,6 +840,7 @@ export function App() {
       enabledServices,
       schedule,
       launchAtStartup,
+      closeToTray,
       lastSync,
       libNode,
       libExpanded

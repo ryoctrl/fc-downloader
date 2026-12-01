@@ -17,6 +17,7 @@ import type {
   LibraryPost,
   ServiceDescriptor,
   ServiceId,
+  TrayLabels,
   UpdateInfo,
   ViewerNode
 } from './types'
@@ -117,6 +118,9 @@ export interface IpcApi {
   'app:getStartupEnabled': { args: []; result: boolean }
   /** Enable/disable launch-at-login; returns the resulting OS state. */
   'app:setStartupEnabled': { args: [enabled: boolean]; result: boolean }
+  /** Hand the tray menu its labels in the current UI language. The tray (when
+   *  `closeToTray` is on) is only created once labels have arrived. */
+  'app:setTrayLabels': { args: [labels: TrayLabels]; result: void }
 }
 
 export type IpcChannel = keyof IpcApi
