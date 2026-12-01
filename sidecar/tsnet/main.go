@@ -48,7 +48,7 @@ type statusMsg struct {
 	// certificate (both must be on in the admin console's DNS page).
 	MagicDNS bool `json:"magicDNS"`
 	HTTPS    bool `json:"https"`
-	// Serving: the HTTPS listener on :443 is up.
+	// Serving: the HTTPS listener on :443 is up and its certificate is ready.
 	Serving bool `json:"serving"`
 	// Owner is the Tailscale login that approved this device; only that
 	// account's devices are let through.
@@ -115,6 +115,54 @@ func handler(lc *local.Client, owner func() string, proxy http.Handler) http.Han
 		ctx := context.WithValue(r.Context(), loginKey{}, who.UserProfile.LoginName)
 		proxy.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// certRetry is how long to wait before trying again to get the HTTPS
+// certificate after a failure (a variable for tests).
+var certRetry = 30 * time.Second
+
+// certFetchTimeout bounds one attempt to get the certificate (an ACME order
+// through Tailscale usually takes from a few seconds to a minute).
+const certFetchTimeout = 3 * time.Minute
+
+// prefetchCert gets this node's HTTPS certificate before anyone connects.
+// tsnet otherwise fetches it inside the first TLS handshake, which can take
+// longer than the server's handshake deadline (ReadHeaderTimeout), so the
+// phone's first request (pairing) failed after a long wait. It retries until
+// it succeeds (true) or ctx ends (false); failures go to onErr. The
+// certificate is cached in the node's state, where the TLS listener finds it.
+func prefetchCert(
+	ctx context.Context,
+	domains func(context.Context) ([]string, error),
+	certPair func(context.Context, string) error,
+	onErr func(error),
+) bool {
+	for ctx.Err() == nil {
+		err := func() error {
+			c, cancel := context.WithTimeout(ctx, certFetchTimeout)
+			defer cancel()
+			ds, err := domains(c)
+			if err != nil {
+				return err
+			}
+			if len(ds) == 0 {
+				return errors.New("no HTTPS certificate domain (MagicDNS and HTTPS must be on)")
+			}
+			return certPair(c, ds[0])
+		}()
+		if err == nil {
+			return true
+		}
+		if ctx.Err() != nil {
+			return false
+		}
+		onErr(err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(certRetry):
+		}
+	}
+	return false
 }
 
 type emitter struct {
@@ -214,14 +262,43 @@ func main() {
 				continue
 			}
 			listenErr.Delete("err")
-			serving.Store("serving", true)
 			hs := &http.Server{Handler: handler(lc, owner, proxy), ReadHeaderTimeout: 15 * time.Second}
 			go func() {
 				<-ctx.Done()
 				_ = hs.Close()
 			}()
+			// Report "serving" (the PC then shows the URL and the pairing QR)
+			// only once the certificate is in hand, so the first request from
+			// the phone doesn't wait for it.
+			certCtx, certStop := context.WithCancel(ctx)
+			var servingMu sync.Mutex
+			go func() {
+				ok := prefetchCert(certCtx,
+					func(c context.Context) ([]string, error) {
+						st, err := lc.StatusWithoutPeers(c)
+						if err != nil {
+							return nil, err
+						}
+						return st.CertDomains, nil
+					},
+					func(c context.Context, domain string) error {
+						_, _, err := lc.CertPair(c, domain)
+						return err
+					},
+					func(err error) { listenErr.Store("err", "HTTPS certificate: "+err.Error()) },
+				)
+				servingMu.Lock()
+				defer servingMu.Unlock()
+				if ok && certCtx.Err() == nil {
+					listenErr.Delete("err")
+					serving.Store("serving", true)
+				}
+			}()
 			err = hs.Serve(ln)
+			servingMu.Lock()
+			certStop()
 			serving.Delete("serving")
+			servingMu.Unlock()
 			if errors.Is(err, http.ErrServerClosed) {
 				return
 			}
