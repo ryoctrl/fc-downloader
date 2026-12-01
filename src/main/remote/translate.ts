@@ -5,31 +5,13 @@
  * No Electron imports.
  */
 import type { MainApi } from '@main/ipc/handlers'
+import { REMOTE_CHANNELS, type RemoteChannel } from '@shared/remote'
 import { isSafeCreatorId } from '@shared/creatorUrl'
 import type { DownloadOptions, PostFileKind, ServiceId } from '@shared/types'
 import { resolveRelative, toRelative } from './paths'
 import type { MediaSigner } from './sign'
 
-/**
- * Channels callable remotely: browsing the library and starting / stopping /
- * watching downloads. Nothing that deletes, extracts, changes settings or
- * creators, opens OS dialogs/shells, or returns secrets (`settings:get` carries
- * zip passwords) is listed.
- */
-export const REMOTE_CHANNELS = [
-  'services:list',
-  'services:checkAuth',
-  'creators:list',
-  'creators:checkNew',
-  'posts:list',
-  'posts:files',
-  'viewer:tree',
-  'download:start',
-  'download:cancel',
-  'download:status'
-] as const
-
-export type RemoteChannel = (typeof REMOTE_CHANNELS)[number]
+export { REMOTE_CHANNELS, type RemoteChannel }
 export type RemoteApi = Pick<MainApi, RemoteChannel>
 
 export function isRemoteChannel(channel: string): channel is RemoteChannel {
