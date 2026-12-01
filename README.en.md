@@ -87,7 +87,7 @@ Downloads appear in the "Library". Open a post from its thumbnail to view images
 your favorites. Use "Extract" for zip files (the password is remembered per post) and "Open PSD" to toggle layers
 and export images.
 
-Use the Images button next to Grid / List to browse images from all filtered posts. Open an image and use the arrow keys to move across posts; Esc closes the lightbox while preserving the image gallery’s filters and scroll position.
+Use the Images button next to Grid / List to browse the images and videos of all filtered posts. Open one and use the arrow keys to move across posts (videos play in place); Esc closes the lightbox while preserving the gallery’s filters and scroll position. While a download runs, newly saved posts are added without resetting the gallery.
 
 #### 3. Settings and automation
 
