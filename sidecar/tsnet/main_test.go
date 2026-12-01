@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 )
 
 func TestRewriteIdentityDropsClientSuppliedHeaders(t *testing.T) {
@@ -73,5 +75,54 @@ func TestAllowedOnlyTheOwner(t *testing.T) {
 		if got := allowed(c.owner, c.login); got != c.want {
 			t.Errorf("allowed(%q, %q) = %v, want %v", c.owner, c.login, got, c.want)
 		}
+	}
+}
+
+func TestPrefetchCertGetsTheFirstDomain(t *testing.T) {
+	var got string
+	ok := prefetchCert(context.Background(),
+		func(context.Context) ([]string, error) {
+			return []string{"fc-downloader.example.ts.net", "other.example.ts.net"}, nil
+		},
+		func(_ context.Context, d string) error { got = d; return nil },
+		func(err error) { t.Fatalf("unexpected error: %v", err) },
+	)
+	if !ok || got != "fc-downloader.example.ts.net" {
+		t.Fatalf("ok=%v domain=%q", ok, got)
+	}
+}
+
+func TestPrefetchCertRetriesAfterAFailure(t *testing.T) {
+	old := certRetry
+	certRetry = time.Millisecond
+	defer func() { certRetry = old }()
+	calls, errs := 0, 0
+	ok := prefetchCert(context.Background(),
+		func(context.Context) ([]string, error) { return []string{"fc-downloader.example.ts.net"}, nil },
+		func(context.Context, string) error {
+			calls++
+			if calls == 1 {
+				return errors.New("acme: try again")
+			}
+			return nil
+		},
+		func(error) { errs++ },
+	)
+	if !ok || calls != 2 || errs != 1 {
+		t.Fatalf("ok=%v calls=%d errs=%d", ok, calls, errs)
+	}
+}
+
+func TestPrefetchCertStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	var reported error
+	ok := prefetchCert(ctx,
+		// HTTPS is off in the tailnet: no certificate domain.
+		func(context.Context) ([]string, error) { return nil, nil },
+		func(context.Context, string) error { t.Fatal("no domain to fetch"); return nil },
+		func(err error) { reported = err; cancel() },
+	)
+	if ok || reported == nil {
+		t.Fatalf("ok=%v reported=%v", ok, reported)
 	}
 }
