@@ -1,8 +1,14 @@
-/** Registers all IPC handlers and wires download events back to the renderer. */
+/**
+ * The main-process API (one table of handlers, createMainApi), its IPC
+ * registration for the app window, and forwarding of push events (download
+ * progress, auth changes, …) from the event bus to that window.
+ */
 import { join, normalize, relative } from 'node:path'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import type { IpcApi, IpcChannel, IpcEventChannel, IpcEvents } from '@shared/ipc'
+import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
+import { IPC_CHANNELS } from '@shared/ipc'
+import type { IpcApi, IpcChannel } from '@shared/ipc'
+import { emitMainEvent, onMainEvent } from './events'
 import type {
   DownloadItem,
   DownloadOptions,
@@ -42,19 +48,50 @@ import { ensureCreatorAvatar } from '@main/download/avatar'
 const engine = new DownloadEngine()
 let recentItems: DownloadItem[] = []
 
-/** Type-safe wrapper around ipcMain.handle. */
-function handle<C extends IpcChannel>(
-  channel: C,
-  fn: (...args: IpcApi[C]['args']) => Promise<IpcApi[C]['result']> | IpcApi[C]['result']
-): void {
-  ipcMain.handle(channel, (_e, ...args) => fn(...(args as IpcApi[C]['args'])))
+/** Channels served by the shared main-process API: every invoke channel except
+ *  the window-bound `window:pinBounds`, which index.ts handles itself. */
+export type MainApiChannel = Exclude<IpcChannel, 'window:pinBounds'>
+
+/**
+ * The main process's request/response API as a table, channel name ->
+ * implementation. One table serves the app window over IPC
+ * (registerIpcHandlers) and can be served to other callers (the remote HTTP
+ * API) without duplicating any handler. Push events go through the event bus
+ * (ipc/events.ts), not to a window directly.
+ */
+export type MainApi = {
+  [C in MainApiChannel]: (...args: IpcApi[C]['args']) => Promise<IpcApi[C]['result']>
 }
 
-function emit<E extends IpcEventChannel>(win: BrowserWindow, event: E, payload: IpcEvents[E]): void {
-  win.webContents.send(event, payload)
+/** Expose every MainApi channel to the renderer via ipcMain.handle. Throws at
+ *  startup if the table lacks a channel (a bug, not a runtime condition). */
+export function registerIpcHandlers(api: MainApi): void {
+  for (const channel of IPC_CHANNELS) {
+    if (channel === 'window:pinBounds') continue
+    const fn = api[channel] as ((...args: unknown[]) => Promise<unknown>) | undefined
+    if (typeof fn !== 'function') throw new Error(`[ipc] no handler for ${channel}`)
+    ipcMain.handle(channel, (_e, ...args) => fn(...args))
+  }
 }
 
-export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void {
+/** Forward every push event to the app window (when it exists). Returns an
+ *  unsubscribe function. */
+export function forwardEventsToWindow(getWindow: () => BrowserWindow | null): () => void {
+  return onMainEvent(({ event, payload }) => {
+    const win = getWindow()
+    if (win && !win.isDestroyed()) win.webContents.send(event, payload)
+  })
+}
+
+/** Build the main-process API table. `getWindow` is only used to parent the
+ *  native dialogs (folder picker, save dialog). */
+export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
+  const api = {} as MainApi
+  /** Type-safe registration into the table. */
+  function handle<C extends MainApiChannel>(channel: C, fn: MainApi[C]): void {
+    api[channel] = fn
+  }
+
   handle('services:list', async (): Promise<ServiceDescriptor[]> => {
     const result: ServiceDescriptor[] = []
     for (const svc of listServices()) {
@@ -74,15 +111,13 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const ac = new AbortController()
     const ctx = createServiceContext(serviceId, ac.signal)
     const ok = await svc.checkAuth(ctx)
-    const win = getWindow()
-    if (win) emit(win, 'services:authChanged', { serviceId, loggedIn: ok })
+    emitMainEvent('services:authChanged', { serviceId, loggedIn: ok })
     return ok
   })
 
   handle('services:clearSession', async (serviceId) => {
     await clearSession(serviceId)
-    const win = getWindow()
-    if (win) emit(win, 'services:authChanged', { serviceId, loggedIn: false })
+    emitMainEvent('services:authChanged', { serviceId, loggedIn: false })
   })
 
   handle('services:importSessionCookie', async (serviceId, raw) => {
@@ -98,8 +133,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     const loggedIn = await svc.checkAuth(createServiceContext(serviceId, ac.signal)).catch(() => false)
     // A rejected value is dropped so it can't shadow a later webview login.
     if (!loggedIn) await removeSessionCookie(serviceId)
-    const win = getWindow()
-    if (win) emit(win, 'services:authChanged', { serviceId, loggedIn })
+    emitMainEvent('services:authChanged', { serviceId, loggedIn })
     return { ok: true, loggedIn }
   })
 
@@ -117,8 +151,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
         if (done !== lastDone && (now - lastAt > 120 || done === total)) {
           lastDone = done
           lastAt = now
-          const win = getWindow()
-          if (win) emit(win, 'creators:progress', { serviceId, done, total })
+          emitMainEvent('creators:progress', { serviceId, done, total })
         }
       }
     })
@@ -154,8 +187,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   let active: ServiceId | null = null
 
   const emitQueue = (): void => {
-    const win = getWindow()
-    if (win) emit(win, 'download:queue', { active, queued: queue.map((q) => q.serviceId) })
+    emitMainEvent('download:queue', { active, queued: queue.map((q) => q.serviceId) })
   }
 
   const blankProgress = (): DownloadProgress => ({
@@ -185,11 +217,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       .run(item.serviceId, getSettings().downloadRoot, item.options, {
         onProgress: (progress) => {
           lastProgress = progress
-          const win = getWindow()
-          if (win) emit(win, 'download:progress', progress)
+          emitMainEvent('download:progress', progress)
         },
         onItem: (it) => {
-          const win = getWindow()
           const dlItem: DownloadItem = {
             id: `${it.postId}:${it.fileId}`,
             serviceId: it.serviceId,
@@ -207,7 +237,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
           recentItems.push(dlItem)
           // Bound the buffer (and the download:status payload) for huge runs.
           if (recentItems.length > 600) recentItems.shift()
-          if (win) emit(win, 'download:item', dlItem)
+          emitMainEvent('download:item', dlItem)
         }
       }, {
         creatorFolderPattern: getSettings().creatorFolderPattern,
@@ -215,11 +245,10 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
       })
       .catch((err) => console.error('[download] run failed', err))
       .finally(() => {
-        const win = getWindow()
         if (lastProgress.notLoggedIn) {
           // Nothing was synced: keep the last real sync time, and tell the UI
           // the service is logged out so it shows that state.
-          if (win) emit(win, 'services:authChanged', { serviceId: item.serviceId, loggedIn: false })
+          emitMainEvent('services:authChanged', { serviceId: item.serviceId, loggedIn: false })
         } else {
           // Record when this service was last synced (before signalling done,
           // so a renderer re-fetch of settings sees the new value).
@@ -227,7 +256,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
             lastSync: { ...getSettings().lastSync, [item.serviceId]: new Date().toISOString() }
           })
         }
-        if (win) emit(win, 'download:done', lastProgress)
+        emitMainEvent('download:done', lastProgress)
         processNext()
       })
   }
@@ -418,4 +447,6 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     }
     return updated
   })
+
+  return api
 }

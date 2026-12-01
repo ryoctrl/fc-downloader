@@ -43,7 +43,8 @@ src/
     startup/   launch-at-login (OS login item)
     tray/      "keep running in the tray" (close hides the window; policy.ts is
                the pure, tested part)
-    ipc/       Typed ipcMain handlers
+    ipc/       handlers.ts: the main API table (createMainApi) + its ipcMain
+               registration; events.ts: push-event bus (window is one subscriber)
     index.ts   App bootstrap
   preload/     contextBridge -> window.api (typed by shared/ipc.ts)
   renderer/    React UI (ported from the design handoff)
@@ -102,9 +103,12 @@ npm run dist       # package installers via electron-builder
   register it in `registry.ts`, add `<id>` to `ServiceId` in
   `src/shared/types.ts`. Nothing else should need to change. Full guide:
   [docs/spec/service-abstraction.md](docs/spec/service-abstraction.md).
-- **IPC**: add the channel to `IpcApi` in `src/shared/ipc.ts` first, then the
-  handler (`handlers.ts`) and the preload allowlist (`preload/index.ts`). Types
-  flow from the contract — don't hand-write `any`.
+- **IPC**: add the channel to `IpcApi` in `src/shared/ipc.ts` first, then to
+  `IPC_CHANNELS` there (the typecheck fails if it's missing; the preload
+  exposes exactly that list), then the handler in `createMainApi`
+  (`handlers.ts`). Handlers publish push events with `emitMainEvent`
+  (`ipc/events.ts`), never to a window directly. Types flow from the contract
+  — don't hand-write `any`.
 - `src/shared/*` must stay import-free of Node/Electron/DOM so both processes
   can use it.
 - Anything depending on a live site's undocumented API is marked `VERIFY:` in

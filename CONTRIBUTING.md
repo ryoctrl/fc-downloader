@@ -55,7 +55,7 @@ npm run build      # 型チェック + electron-vite build
 ## コードの約束事
 
 - **対応サイトの追加**: `src/main/services/<id>/` に `Service` を実装し、`registry.ts` に登録、`src/shared/types.ts` の `ServiceId` に `<id>` を追加します。
-- **IPC の追加**: まず `src/shared/ipc.ts` の `IpcApi` にチャネルを追加し、次に `src/main/ipc/handlers.ts` のハンドラと `src/preload/index.ts` の許可リストを追加します。`any` を手書きしないでください。
+- **IPC の追加**: まず `src/shared/ipc.ts` の `IpcApi` と `IPC_CHANNELS` にチャネルを追加し（`IPC_CHANNELS` への追加漏れは型チェックで検出されます。preload はこの一覧をそのまま公開します）、次に `src/main/ipc/handlers.ts` の `createMainApi` にハンドラを追加します。`any` を手書きしないでください。
 - `src/shared/*` には Node / Electron / DOM の import を入れないでください（main と renderer の両方から使うため）。
 - 各サイトの非公開 API に依存する箇所で、実サイトで確認できていないものはコメントに `VERIFY:` を付けてください。
 - renderer に Node の権限を与えないでください（`contextIsolation: true` / `nodeIntegration: false` を維持し、すべて `window.api` 経由にします）。

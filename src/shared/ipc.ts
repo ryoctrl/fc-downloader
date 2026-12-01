@@ -125,6 +125,54 @@ export interface IpcApi {
 
 export type IpcChannel = keyof IpcApi
 
+/**
+ * Every invoke channel, as a runtime list (the preload exposes exactly these,
+ * and the main process checks it implements them all). Adding a channel to
+ * `IpcApi` without listing it here fails the typecheck (see below).
+ */
+export const IPC_CHANNELS = [
+  'services:list',
+  'services:openLogin',
+  'services:checkAuth',
+  'services:clearSession',
+  'services:importSessionCookie',
+  'creators:list',
+  'creators:checkNew',
+  'creators:add',
+  'creators:remove',
+  'download:start',
+  'download:cancel',
+  'download:status',
+  'settings:get',
+  'settings:update',
+  'settings:pickDownloadRoot',
+  'viewer:tree',
+  'viewer:openPath',
+  'psd:read',
+  'psd:exportImage',
+  'psd:saveThumb',
+  'shell:openExternal',
+  'archive:extract',
+  'archive:hasZipPassword',
+  'archive:clearZipPassword',
+  'window:pinBounds',
+  'posts:list',
+  'posts:files',
+  'posts:deleteFile',
+  'library:backfillAvatars',
+  'library:reconcile',
+  'app:checkUpdate',
+  'app:getStartupEnabled',
+  'app:setStartupEnabled',
+  'app:setTrayLabels'
+] as const satisfies readonly IpcChannel[]
+
+type AssertTrue<T extends true> = T
+/** Compile-time check: no `IpcApi` channel is missing from `IPC_CHANNELS`. */
+export type IpcChannelsComplete = AssertTrue<
+  [Exclude<IpcChannel, (typeof IPC_CHANNELS)[number]>] extends [never] ? true : false
+>
+
 /** Outcome of `services:importSessionCookie`. `unsupported`: the service has
  *  no importable session cookie; `invalid`: the input isn't a cookie value;
  *  `failed`: the cookie couldn't be stored. When stored, `loggedIn` is the
