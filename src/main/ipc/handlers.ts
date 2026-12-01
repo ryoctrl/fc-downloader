@@ -43,7 +43,14 @@ import { ExtractError, extractZip } from '@main/archive/extract'
 import { checkForUpdate } from '@main/update/check'
 import { isStartupEnabled, setStartupEnabled } from '@main/startup/login-item'
 import { setTrayLabels, syncTray } from '@main/tray/tray'
-import { getDeviceStore, logoutTailscale, openTailscaleLogin, syncRemoteServer } from '@main/remote'
+import {
+  cancelPairing,
+  createPairing,
+  getDeviceStore,
+  logoutTailscale,
+  openTailscaleLogin,
+  syncRemoteServer
+} from '@main/remote'
 import { ensureCreatorAvatar } from '@main/download/avatar'
 
 const engine = new DownloadEngine()
@@ -409,10 +416,8 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
   // from this window — none of these are remote channels.
   handle('remote:status', async () => syncRemoteServer())
   handle('remote:listDevices', async () => getDeviceStore()?.list() ?? [])
-  handle('remote:createDevice', async (name) => {
-    const store = getDeviceStore()
-    return store ? store.create(typeof name === 'string' ? name : '') : null
-  })
+  handle('remote:createPairing', async (name) => createPairing(typeof name === 'string' ? name : ''))
+  handle('remote:cancelPairing', async (code) => cancelPairing(String(code)))
   handle('remote:revokeDevice', async (id) => getDeviceStore()?.revoke(String(id)) ?? false)
   handle('remote:tailscaleLogin', async () => openTailscaleLogin())
   handle('remote:tailscaleLogout', async () => logoutTailscale())

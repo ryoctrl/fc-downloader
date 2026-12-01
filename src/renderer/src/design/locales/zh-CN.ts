@@ -260,9 +260,15 @@ export const ZH_CN: Dict = {
   remoteRevokeConfirm: '要取消登记「{name}」吗？该设备将无法再连接',
   remoteDeviceNamePlaceholder: '设备名（例：iPhone）',
   remotePair: '登记设备',
-  remoteTokenOnce: '此口令只显示这一次。请先在手机应用中输入后再关闭',
-  remotePairHint: '在手机应用中输入上方的「在手机应用中输入的 URL」和此口令',
-  remoteTokenDone: '完成',
+  remotePairingTitle: '请用手机扫描',
+  remotePairingHint:
+    '在 iPhone 上的 fc-downloader 中点击「扫描二维码」，或用 iPhone 相机扫描此二维码。无法扫描时，在应用的「输入代码」中输入电脑的 URL 和下面的登记代码',
+  remotePairingCode: '登记代码',
+  remotePairingExpires: '{time} 后失效',
+  remotePairingExpired: '已过期，请重新生成',
+  remotePairingRetry: '重新生成',
+  remotePairingDone: '已登记「{name}」',
+  remotePairingNoTailscale: '连接 Tailscale 后会显示二维码',
   tsTitle: 'Tailscale',
   tsHint:
     '批准后，Tailscale 的设备列表中会增加一台名为「fc-downloader」的设备。本机无需安装 Tailscale。获取 HTTPS 证书后，该设备名会出现在公开的证书记录中',

@@ -6,7 +6,7 @@ import {
   TAILSCALE_ADMIN_DNS_URL,
   type RemoteAccessSettings,
   type RemoteDeviceInfo,
-  type RemoteDevicePairing,
+  type RemotePairing,
   type RemoteStatus
 } from '@shared/remote'
 import {
@@ -27,8 +27,17 @@ import { Btn, Seg, ServiceMark, Toggle } from '../design/primitives'
 import { useApp } from '../design/context'
 import { LANGUAGE_OPTIONS } from '../design/language'
 import { bridge } from '../bridge'
+import { QrCode } from '../components/QrCode'
 
-function SettingsCard({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+function SettingsCard({
+  title,
+  desc,
+  children
+}: {
+  title: string
+  desc?: string
+  children: ReactNode
+}) {
   return (
     <div
       style={{
@@ -40,7 +49,11 @@ function SettingsCard({ title, desc, children }: { title: string; desc?: string;
       }}
     >
       <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)' }}>{title}</div>
-      {desc && <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 3, marginBottom: 4 }}>{desc}</div>}
+      {desc && (
+        <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 3, marginBottom: 4 }}>
+          {desc}
+        </div>
+      )}
       <div style={{ marginTop: 16 }}>{children}</div>
     </div>
   )
@@ -197,13 +210,27 @@ const monoBox: CSSProperties = {
  */
 function RemoteAccessCard() {
   const { L } = useApp()
-  const [cfg, setCfg] = useState<RemoteAccessSettings>({ enabled: false, port: DEFAULT_REMOTE_PORT })
-  const [status, setStatus] = useState<RemoteStatus>({ running: false, tailscale: { state: 'off' } })
+  const [cfg, setCfg] = useState<RemoteAccessSettings>({
+    enabled: false,
+    port: DEFAULT_REMOTE_PORT
+  })
+  const [status, setStatus] = useState<RemoteStatus>({
+    running: false,
+    tailscale: { state: 'off' }
+  })
   const [portDraft, setPortDraft] = useState<string | null>(null)
   const [devices, setDevices] = useState<RemoteDeviceInfo[]>([])
   const [newName, setNewName] = useState('')
-  const [pairing, setPairing] = useState<RemoteDevicePairing | null>(null)
-  const [copied, setCopied] = useState<'url' | 'token' | null>(null)
+  /** The pairing in progress: its code / QR, and the devices that existed
+   *  before it (a new one appearing means the phone has paired). */
+  const [pairing, setPairing] = useState<{
+    p: RemotePairing
+    name: string
+    known: Set<string>
+  } | null>(null)
+  const [pairedName, setPairedName] = useState<string | null>(null)
+  const [now, setNow] = useState(Date.now())
+  const [copied, setCopied] = useState<'url' | null>(null)
 
   const refresh = (): void => {
     void bridge.remoteStatus().then(setStatus)
@@ -239,19 +266,44 @@ function RemoteAccessCard() {
     setPortDraft(null)
     if (n !== cfg.port) save({ ...cfg, port: n })
   }
-  const copy = (text: string, what: 'url' | 'token'): void => {
+  // While a QR is shown: tick the countdown and watch for the phone pairing.
+  useEffect(() => {
+    if (!pairing) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    const poll = setInterval(() => {
+      void bridge.listRemoteDevices().then((list) => {
+        setDevices(list)
+        const added = list.find((d) => !pairing.known.has(d.id))
+        if (added) {
+          setPairedName(added.name)
+          setPairing(null)
+        }
+      })
+    }, 2000)
+    return () => {
+      clearInterval(tick)
+      clearInterval(poll)
+    }
+  }, [pairing])
+
+  const copy = (text: string, what: 'url'): void => {
     void bridge.copyText(text).then(() => {
       setCopied(what)
       setTimeout(() => setCopied((c) => (c === what ? null : c)), 1500)
     })
   }
-  const pair = (): void => {
-    void bridge.createRemoteDevice(newName.trim() || 'iPhone').then((p) => {
+  const pair = (name = newName.trim() || 'iPhone'): void => {
+    void bridge.createPairing(name).then((p) => {
       if (!p) return
-      setPairing(p)
+      setNow(Date.now())
+      setPairedName(null)
+      setPairing({ p, name, known: new Set(devices.map((d) => d.id)) })
       setNewName('')
-      refresh()
     })
+  }
+  const cancelPairing = (): void => {
+    if (pairing) void bridge.cancelPairing(pairing.p.code)
+    setPairing(null)
   }
   const revoke = (d: RemoteDeviceInfo): void => {
     if (!window.confirm(L.remoteRevokeConfirm.replace('{name}', () => d.name))) return
@@ -268,7 +320,13 @@ function RemoteAccessCard() {
         : status.error === 'failed'
           ? L.remoteStatusFailed
           : L.remoteStatusStarting
-  const statusColor = !cfg.enabled ? 'var(--text-3)' : status.running ? 'var(--ok)' : status.error ? 'var(--warn)' : 'var(--text-3)'
+  const statusColor = !cfg.enabled
+    ? 'var(--text-3)'
+    : status.running
+      ? 'var(--ok)'
+      : status.error
+        ? 'var(--warn)'
+        : 'var(--text-3)'
 
   const ts = status.tailscale
   const phoneUrl = ts.state === 'running' && ts.dnsName ? `https://${ts.dnsName}` : null
@@ -309,35 +367,66 @@ function RemoteAccessCard() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
-            style={{ ...monoBox, flex: 'none', width: 90, borderColor: portInvalid ? 'var(--warn)' : 'var(--border)' }}
+            style={{
+              ...monoBox,
+              flex: 'none',
+              width: 90,
+              borderColor: portInvalid ? 'var(--warn)' : 'var(--border)'
+            }}
           />
           <span style={{ fontSize: 11.5, color: statusColor }}>{statusText}</span>
         </div>
       </Setting>
       <div style={{ padding: '13px 0', borderBottom: '1px solid var(--border)' }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>{L.tsTitle}</div>
-        <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2, lineHeight: 1.55 }}>{L.tsHint}</div>
-        <div style={{ fontSize: 12, color: tsColor, marginTop: 8, lineHeight: 1.55 }}>{tsText[ts.state]}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2, lineHeight: 1.55 }}>
+          {L.tsHint}
+        </div>
+        <div style={{ fontSize: 12, color: tsColor, marginTop: 8, lineHeight: 1.55 }}>
+          {tsText[ts.state]}
+        </div>
         {ts.state === 'needsLogin' && (
           <div style={{ marginTop: 8 }}>
-            <Btn size="sm" variant="solid" icon="external" onClick={() => void bridge.tailscaleLogin()}>
+            <Btn
+              size="sm"
+              variant="solid"
+              icon="external"
+              onClick={() => void bridge.tailscaleLogin()}
+            >
               {L.tsApprove}
             </Btn>
           </div>
         )}
         {ts.state === 'needsHttps' && (
           <div style={{ marginTop: 8 }}>
-            <Btn size="sm" variant="ghost" icon="external" onClick={() => void bridge.openExternal(TAILSCALE_ADMIN_DNS_URL)}>
+            <Btn
+              size="sm"
+              variant="ghost"
+              icon="external"
+              onClick={() => void bridge.openExternal(TAILSCALE_ADMIN_DNS_URL)}
+            >
               {L.tsOpenAdmin}
             </Btn>
           </div>
         )}
         {phoneUrl && (
           <>
-            <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 10 }}>{L.tsUrlLabel}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 10 }}>
+              {L.tsUrlLabel}
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-              <input readOnly value={phoneUrl} onFocus={(e) => e.currentTarget.select()} style={monoBox} />
-              <Btn size="sm" variant="ghost" icon={copied === 'url' ? 'check' : 'file'} onClick={() => copy(phoneUrl, 'url')}>
+              <input
+                readOnly
+                value={phoneUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                style={monoBox}
+              />
+              <Btn
+                size="sm"
+                variant="ghost"
+                icon={copied === 'url' ? 'check' : 'file'}
+                onClick={() => copy(phoneUrl, 'url')}
+              >
                 {copied === 'url' ? L.remoteCopied : L.remoteCopy}
               </Btn>
             </div>
@@ -352,21 +441,34 @@ function RemoteAccessCard() {
         )}
       </div>
       <div style={{ padding: '13px 0 2px' }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>{L.remoteDevices}</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>
+          {L.remoteDevices}
+        </div>
         {devices.length === 0 && (
-          <div style={{ fontSize: 11.5, color: 'var(--text-3)', padding: '4px 0 8px' }}>{L.remoteDevicesEmpty}</div>
+          <div style={{ fontSize: 11.5, color: 'var(--text-3)', padding: '4px 0 8px' }}>
+            {L.remoteDevicesEmpty}
+          </div>
         )}
         {devices.map((d) => (
           <div
             key={d.id}
-            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: '1px solid var(--border)' }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              padding: '7px 0',
+              borderBottom: '1px solid var(--border)'
+            }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text)' }}>{d.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 1 }}>
                 {d.login ?? L.remoteDeviceUnused}
                 {d.lastUsedAt &&
-                  ' · ' + L.remoteDeviceLastUsed.replace('{date}', () => new Date(d.lastUsedAt!).toLocaleString())}
+                  ' · ' +
+                    L.remoteDeviceLastUsed.replace('{date}', () =>
+                      new Date(d.lastUsedAt!).toLocaleString()
+                    )}
               </div>
             </div>
             <Btn size="sm" variant="ghost" icon="trash" onClick={() => revoke(d)}>
@@ -374,42 +476,127 @@ function RemoteAccessCard() {
             </Btn>
           </div>
         ))}
-        {pairing ? (
+        {pairedName && !pairing && (
           <div
             style={{
-              marginTop: 10,
-              padding: '12px 13px',
-              background: 'var(--surface-2)',
-              borderRadius: 10,
               display: 'flex',
-              flexDirection: 'column',
-              gap: 8
+              alignItems: 'center',
+              gap: 6,
+              marginTop: 10,
+              fontSize: 12,
+              color: 'var(--ok)'
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--warn)' }}>{L.remoteTokenOnce}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input
-                readOnly
-                value={pairing.token}
-                onFocus={(e) => e.currentTarget.select()}
-                style={{ ...monoBox, background: 'var(--surface)' }}
-              />
-              <Btn
-                size="sm"
-                variant="ghost"
-                icon={copied === 'token' ? 'check' : 'file'}
-                onClick={() => copy(pairing.token, 'token')}
-              >
-                {copied === 'token' ? L.remoteCopied : L.remoteCopy}
-              </Btn>
-            </div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.55 }}>{L.remotePairHint}</div>
-            <div>
-              <Btn size="sm" variant="solid" icon="check" onClick={() => setPairing(null)}>
-                {L.remoteTokenDone}
-              </Btn>
-            </div>
+            <Icon name="check" size={14} />
+            {L.remotePairingDone.replace('{name}', () => pairedName)}
           </div>
+        )}
+        {pairing ? (
+          (() => {
+            const left = Math.max(0, Date.parse(pairing.p.expiresAt) - now)
+            const expired = left === 0
+            const mmss = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`
+            return (
+              <div
+                style={{
+                  marginTop: 10,
+                  padding: 14,
+                  background: 'var(--surface-2)',
+                  borderRadius: 12,
+                  display: 'flex',
+                  gap: 16,
+                  alignItems: 'center'
+                }}
+              >
+                {pairing.p.link && !expired ? (
+                  <QrCode text={pairing.p.link} size={168} label={L.remotePairingTitle} />
+                ) : (
+                  <div
+                    style={{
+                      width: 168,
+                      height: 168,
+                      flexShrink: 0,
+                      display: 'grid',
+                      placeItems: 'center',
+                      padding: 14,
+                      boxSizing: 'border-box',
+                      borderRadius: 10,
+                      border: '1px dashed var(--border-2)',
+                      fontSize: 11.5,
+                      color: 'var(--text-3)',
+                      textAlign: 'center',
+                      lineHeight: 1.55
+                    }}
+                  >
+                    {expired ? L.remotePairingExpired : L.remotePairingNoTailscale}
+                  </div>
+                )}
+                <div
+                  style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}
+                >
+                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+                    {L.remotePairingTitle}
+                    <span style={{ fontWeight: 500, color: 'var(--text-3)' }}>
+                      {' '}
+                      · {pairing.name}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.55 }}>
+                    {L.remotePairingHint}
+                  </div>
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        letterSpacing: '.07em',
+                        color: 'var(--text-3)'
+                      }}
+                    >
+                      {L.remotePairingCode}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: 'var(--mono)',
+                        fontSize: 15,
+                        fontWeight: 600,
+                        letterSpacing: '.04em',
+                        marginTop: 2
+                      }}
+                    >
+                      {pairing.p.code}
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      color: expired ? 'var(--warn)' : 'var(--text-3)',
+                      fontFamily: 'var(--mono)'
+                    }}
+                  >
+                    {expired
+                      ? L.remotePairingExpired
+                      : L.remotePairingExpires.replace('{time}', mmss)}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {expired && (
+                      <Btn
+                        size="sm"
+                        variant="solid"
+                        icon="refresh"
+                        onClick={() => pair(pairing.name)}
+                      >
+                        {L.remotePairingRetry}
+                      </Btn>
+                    )}
+                    <Btn size="sm" variant="ghost" onClick={cancelPairing}>
+                      {L.cancel}
+                    </Btn>
+                  </div>
+                </div>
+              </div>
+            )
+          })()
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
             <input
@@ -423,7 +610,7 @@ function RemoteAccessCard() {
               }}
               style={{ ...monoBox, fontFamily: 'inherit', fontSize: 12.5 }}
             />
-            <Btn size="sm" variant="solid" icon="plus" onClick={pair}>
+            <Btn size="sm" variant="solid" icon="plus" onClick={() => pair()}>
               {L.remotePair}
             </Btn>
           </div>
@@ -557,7 +744,9 @@ export function SettingsScreen() {
       >
         <div>
           <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)' }}>{L.settings}</div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 2 }}>{L.settingsSub}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 2 }}>
+            {L.settingsSub}
+          </div>
         </div>
 
         <SettingsCard title={L.accountsCookies} desc={L.accountsDesc}>
@@ -574,10 +763,14 @@ export function SettingsScreen() {
                 : ''
               return (
                 <div key={svc.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 13, padding: '12px 4px' }}>
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: 13, padding: '12px 4px' }}
+                  >
                     <ServiceMark svc={svc} size={34} active={on} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)' }}>{svc.name}</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)' }}>
+                        {svc.name}
+                      </div>
                       <div
                         style={{
                           fontSize: 11.5,
@@ -605,16 +798,28 @@ export function SettingsScreen() {
                     </div>
                     <div
                       title={L.serviceEnabledHint}
-                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 4
+                      }}
                     >
-                      <span style={{ fontSize: 10, color: 'var(--text-3)' }}>{L.serviceEnabled}</span>
+                      <span style={{ fontSize: 10, color: 'var(--text-3)' }}>
+                        {L.serviceEnabled}
+                      </span>
                       <Toggle
                         on={enabled}
                         onClick={() => actions.setServiceEnabled(svc.id, !enabled)}
                       />
                     </div>
                     {on ? (
-                      <Btn size="sm" variant="ghost" icon="trash" onClick={() => actions.clearSession(svc.id)}>
+                      <Btn
+                        size="sm"
+                        variant="ghost"
+                        icon="trash"
+                        onClick={() => actions.clearSession(svc.id)}
+                      >
                         {L.clearCookies}
                       </Btn>
                     ) : (
@@ -664,7 +869,10 @@ export function SettingsScreen() {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && !importBusy) void runImport(svc.id)
                         }}
-                        placeholder={L.importCookiesPlaceholder.replace('{name}', () => cookieSpec?.name ?? '')}
+                        placeholder={L.importCookiesPlaceholder.replace(
+                          '{name}',
+                          () => cookieSpec?.name ?? ''
+                        )}
                         autoComplete="off"
                         spellCheck={false}
                         style={{
@@ -691,11 +899,7 @@ export function SettingsScreen() {
                         >
                           {L.importCookiesRun}
                         </Btn>
-                        <Btn
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openImport(null)}
-                        >
+                        <Btn size="sm" variant="ghost" onClick={() => openImport(null)}>
                           {L.importCookiesCancel}
                         </Btn>
                         {importMsg && (
@@ -721,9 +925,7 @@ export function SettingsScreen() {
         <SettingsCard title={L.bulkDownload} desc={L.bulkDownloadDesc}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, fontSize: 12.5, color: 'var(--text-2)' }}>
-              {eligibleCount > 0
-                ? `${eligibleCount} ${L.servicesTargeted}`
-                : L.bulkNoServices}
+              {eligibleCount > 0 ? `${eligibleCount} ${L.servicesTargeted}` : L.bulkNoServices}
             </div>
             <Btn
               variant="primary"
@@ -776,7 +978,9 @@ export function SettingsScreen() {
             }}
           >
             <Icon name="hdd" size={16} style={{ color: 'var(--text-3)' }} />
-            <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 12.5, color: 'var(--text)' }}>
+            <span
+              style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 12.5, color: 'var(--text)' }}
+            >
               {state.saveDir}
             </span>
             <Btn size="sm" variant="solid" icon="folder" onClick={() => actions.pickSaveDir()}>
@@ -813,7 +1017,10 @@ export function SettingsScreen() {
                 <div
                   key={svc.id}
                   title={svc.name}
-                  style={{ width: (sz / diskTotal) * 100 + '%', background: `oklch(0.62 0.14 ${svc.hue})` }}
+                  style={{
+                    width: (sz / diskTotal) * 100 + '%',
+                    background: `oklch(0.62 0.14 ${svc.hue})`
+                  }}
                 />
               )
             })}
@@ -822,9 +1029,22 @@ export function SettingsScreen() {
             {FC.SERVICES.map((svc) => (
               <div
                 key={svc.id}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-2)' }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 11.5,
+                  color: 'var(--text-2)'
+                }}
               >
-                <span style={{ width: 9, height: 9, borderRadius: 3, background: `oklch(0.62 0.14 ${svc.hue})` }} />
+                <span
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 3,
+                    background: `oklch(0.62 0.14 ${svc.hue})`
+                  }}
+                />
                 {svc.name}{' '}
                 <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-3)' }}>
                   {fmtSize(countsForService(app.posts, svc.id).sizeMB)}
@@ -844,7 +1064,9 @@ export function SettingsScreen() {
             }}
           >
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{L.verifyLibrary}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
+                {L.verifyLibrary}
+              </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-3)', marginTop: 2 }}>
                 {verifyResult ?? L.verifyLibraryHint}
               </div>
@@ -923,7 +1145,9 @@ export function SettingsScreen() {
                 onChange={(e) => actions.setConcurrency(+e.target.value)}
                 style={{ flex: 1, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text)', width: 16 }}>
+              <span
+                style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text)', width: 16 }}
+              >
                 {state.concurrency}
               </span>
             </div>
@@ -941,14 +1165,25 @@ export function SettingsScreen() {
             />
           </Setting>
           <Setting label={L.closeToTray} hint={L.closeToTrayHint} last>
-            <Toggle on={state.closeToTray} onClick={() => actions.setCloseToTray(!state.closeToTray)} />
+            <Toggle
+              on={state.closeToTray}
+              onClick={() => actions.setCloseToTray(!state.closeToTray)}
+            />
           </Setting>
         </SettingsCard>
 
         <RemoteAccessCard />
 
         <SettingsCard title={L.about}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9, fontSize: 12.5, color: 'var(--text-2)' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 9,
+              fontSize: 12.5,
+              color: 'var(--text-2)'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--text-3)' }}>fc-downloader</span>
               <span style={{ fontFamily: 'var(--mono)' }}>v{__APP_VERSION__}</span>

@@ -52,8 +52,9 @@ export class DeviceStore {
     return this.devices.map(info)
   }
 
-  /** Pair a new device. The returned token is the only copy — show it once. */
-  create(name: string): RemoteDevicePairing {
+  /** Pair a new device. The returned token is the only copy (handed to the
+   *  phone by POST /api/v1/pair; never shown). `login` binds it right away. */
+  create(name: string, login?: string): RemoteDevicePairing {
     const clean = name.trim().slice(0, MAX_NAME) || 'device'
     const token = randomBytes(32).toString('base64url')
     const device: StoredDevice = {
@@ -62,6 +63,8 @@ export class DeviceStore {
       createdAt: this.now().toISOString(),
       tokenHash: hashToken(token).toString('hex')
     }
+    // Paired through a QR code: bind the Tailscale login of that request now.
+    if (login) device.login = login
     this.devices.push(device)
     this.persist()
     return { device: info(device), token }

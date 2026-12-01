@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { serveDownloadedFile } from '@main/storage/serve-file'
 import { DeviceStore } from './devices'
+import { PairingCodes } from './pairing'
 import { createRemoteServer } from './server'
 import { createMediaSigner } from './sign'
 import type { RemoteApi } from './translate'
@@ -20,6 +21,8 @@ let server: Server
 let url: string
 let token: string
 let clock = 1_000_000
+let store: DeviceStore
+const pairing = new PairingCodes()
 const calls: { channel: string; args: unknown[] }[] = []
 const signer = createMediaSigner(undefined, () => clock)
 
@@ -59,7 +62,7 @@ beforeAll(async () => {
   writeFileSync(join(base, 'outside', 'secret.txt'), 'secret')
   symlinkSync(join(base, 'outside'), join(root, 'escape'), 'junction')
 
-  const store = new DeviceStore(join(base, 'remote-devices.json'))
+  store = new DeviceStore(join(base, 'remote-devices.json'))
   token = store.create('phone').token
   server = createRemoteServer({
     api: fakeApi(),
@@ -73,6 +76,12 @@ beforeAll(async () => {
       done: null,
       updatedAt: null
     }),
+    pair: (code, login) => {
+      const name = pairing.consume(code)
+      if (name === null) return null
+      const { device, token: t } = store.create(name, login)
+      return { token: t, device: device.name }
+    },
     version: '0.0.0-test'
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
@@ -262,5 +271,53 @@ describe('media', () => {
   it('refuses a signed path that leaves the root through a link', async () => {
     const u = `${url}${signer.url('escape/secret.txt')}`
     expect((await fetch(u, { headers: { 'Tailscale-User-Login': LOGIN } })).status).toBe(404)
+  })
+})
+
+describe('pairing', () => {
+  const pair = (
+    code: unknown,
+    headers: Record<string, string> = { 'Tailscale-User-Login': LOGIN }
+  ): Promise<Response> =>
+    fetch(`${url}/api/v1/pair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({ code })
+    })
+
+  it('exchanges a code once for a device token bound to the caller', async () => {
+    const { code } = pairing.create('new-phone')
+    const r = await pair(code)
+    expect(r.status).toBe(200)
+    const body = (await r.json()) as { token: string; device: string }
+    expect(body.device).toBe('new-phone')
+    const ping = await fetch(`${url}/api/v1/ping`, {
+      headers: { Authorization: `Bearer ${body.token}`, 'Tailscale-User-Login': LOGIN }
+    })
+    expect(ping.status).toBe(200)
+    // Bound at pairing: another login can't use it, even first.
+    const other = await fetch(`${url}/api/v1/ping`, {
+      headers: {
+        Authorization: `Bearer ${body.token}`,
+        'Tailscale-User-Login': 'other@example.invalid'
+      }
+    })
+    expect(other.status).toBe(401)
+    expect((await pair(code)).status).toBe(403)
+  })
+
+  it('needs the Tailscale login, POST and JSON', async () => {
+    const { code } = pairing.create('x')
+    expect((await pair(code, {})).status).toBe(401)
+    expect(
+      (await fetch(`${url}/api/v1/pair`, { headers: { 'Tailscale-User-Login': LOGIN } })).status
+    ).toBe(405)
+    expect((await pair(123)).status).toBe(403)
+  })
+
+  it('limits failed attempts', async () => {
+    let last = 0
+    for (let i = 0; i < 25; i++) last = (await pair('AAAA-AAAA-AAAA-AAAA')).status
+    expect(last).toBe(429)
   })
 })

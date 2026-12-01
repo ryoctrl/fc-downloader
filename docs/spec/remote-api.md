@@ -30,8 +30,17 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 
 失敗時は 401（`/media` の署名不正・期限切れは 403）。合言葉は PC に SHA-256 のハッシュだけを保存する
 （userData の `remote-devices.json`）。端末の登録と解除は PC の設定画面（「スマホから使う（Tailscale）」）
-からだけ行える。登録時に合言葉を一度だけ表示し、スマホのアプリには設定画面に表示される URL
-（`https://fc-downloader.<tailnet 名>.ts.net`）と一緒に入力する。
+からだけ始められる。合言葉は利用者に見せない。
+
+### 端末の登録（QR）
+
+1. PC の設定画面で「端末を登録」→ main が一度きりの登録コード（16 文字、5 分有効、メモリにだけハッシュを保持）を作り、
+   QR を表示する。QR の中身は `fcdl://pair?u=<PC の URL>&c=<登録コード>`（アプリ自身の Tailscale 端末が接続済みのときだけ
+   URL が分かるので、未接続のあいだはコードだけを表示する）。
+2. スマホのアプリ内のカメラ、または iPhone 標準のカメラ（アプリが `fcdl` を登録）で読み取る。読み取れないときは、
+   アプリの「コードを入力」に PC の URL と登録コードを入れる。
+3. スマホが `POST /api/v1/pair` に登録コードを送る。PC は端末を作り、そのリクエストの `Tailscale-User-Login` に固定した
+   合言葉を返す。スマホはそれを保存し、以後のリクエストに使う。コードは一度使うと無効。
 
 ## パスと URL の扱い
 
@@ -43,6 +52,31 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
   スマホ側は自分が接続している PC の URL を前に付けて使う。
 
 ## API Endpoint
+
+### 端末の登録
+
+- Method: `POST`
+- Path: `/api/v1/pair`（合言葉は不要。`Tailscale-User-Login` は必要）
+
+#### Request Parameters
+
+| パラメータ名 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `code` | string | ○ | QR の登録コード（`-` や空白、大文字小文字の違いは無視） |
+
+#### Response
+
+- 200
+
+```json
+{ "token": "<この端末の合言葉>", "device": "iPhone" }
+```
+
+- 403（コードが違う・使用済み・期限切れ）/ 429（失敗が 1 分に 20 回を超えた）/ 401（`Tailscale-User-Login` が無い）
+
+```json
+{ "error": "invalid or expired code" }
+```
 
 ### 接続確認
 
