@@ -13,18 +13,19 @@
  * system browser.
  */
 
+const FACEBOOK_HOSTS = new Set(['www.facebook.com', 'm.facebook.com'])
+
 /** Identity-provider sign-in hosts whose popups must stay in-app. */
 const LOGIN_HOSTS = new Set([
   'accounts.google.com',
   'appleid.apple.com',
-  'www.facebook.com',
-  'm.facebook.com',
+  ...FACEBOOK_HOSTS,
   'discord.com'
 ])
 
 /** Paths on the general-purpose hosts above that are actually sign-in flows. */
 function isLoginPath(host: string, path: string): boolean {
-  if (host.endsWith('facebook.com')) return /^\/(v[\d.]+\/)?dialog\/oauth|^\/login/.test(path)
+  if (FACEBOOK_HOSTS.has(host)) return /^\/(v[\d.]+\/)?dialog\/oauth|^\/login/.test(path)
   if (host === 'discord.com') return /^\/(api\/)?oauth2\//.test(path)
   return true
 }

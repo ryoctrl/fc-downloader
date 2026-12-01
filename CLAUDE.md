@@ -145,7 +145,13 @@ npm run dist       # package installers via electron-builder
   never committed. A secret scan (`.github/workflows/secret-scan.yml`:
   gitleaks + ggshield) runs in CI on every PR **and is a hard gate before every
   release** — a finding blocks the build. Add `GITGUARDIAN_API_KEY` as a repo
-  secret to enforce the GitGuardian (ggshield) check.
+  secret to enforce the GitGuardian (ggshield) check. The `main` ruleset requires
+  secret-scan, `check`, `sidecar` and the CodeQL jobs to pass (and blocks new
+  high-severity CodeQL alerts), and GitHub secret scanning with push protection
+  is on, so a push containing a known secret format is rejected before it lands.
+- **Workflows**: least privilege — read-only `permissions` by default, write only
+  on the job that needs it, and `persist-credentials: false` on checkouts in
+  jobs that run `npm ci` (third-party package scripts).
 
 ## Current status & next steps
 

@@ -43,16 +43,19 @@ export function isLoggedInPage(html: string): boolean {
   return html.includes('/mypage/setting') && html.includes('/mypage/messages')
 }
 
-/** Minimal HTML entity decode for the bits that appear in titles/URLs. */
+/**
+ * Minimal HTML entity decode for the bits that appear in titles/URLs.
+ * `&amp;` goes last so an escaped entity (`&amp;lt;`) decodes once, to `&lt;`.
+ */
 export function decodeEntities(s: string): string {
   return s
-    .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
     .replace(/&#0?39;/g, "'")
     .replace(/&#x27;/gi, "'")
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
 }
 
 /** Canonical creator id (ci-en links use both `8600` and zero-padded `00008600`). */
