@@ -102,6 +102,8 @@ npm run lint
 npm test           # vitest
 npm run build      # typecheck + electron-vite build
 npm run build:sidecar  # build the Go Tailscale sidecar (needs Go) — dist runs it
+npm run notices    # out/THIRD_PARTY_NOTICES.txt (third-party licenses; after build +
+                   # build:sidecar) — dist runs it, shipped and opened from Settings > About
 npm run dist       # package installers via electron-builder
 ```
 

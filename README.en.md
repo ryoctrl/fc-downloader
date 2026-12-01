@@ -177,6 +177,10 @@ The [Japanese README](README.md) is the original text; if the translations diffe
 
 The **source code** of this app is released under the [MIT License](LICENSE).
 
+The copyright notices and licenses of the third-party software in the distributed app (libraries, fonts, the Go modules of
+the Tailscale helper, Electron) are in `THIRD_PARTY_NOTICES.txt`, shipped with the app (Settings → About → Third-party
+licenses).
+
 > ⚠️ The MIT License covers **only the code of this app**. Rights to the **content you download** with it
 > belong to the respective creators / services. This license does not grant any permission to redistribute
 > or use that content (see the disclaimer above).

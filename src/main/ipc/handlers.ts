@@ -5,7 +5,8 @@
  */
 import { join, normalize, relative } from 'node:path'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
-import { clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
+import { existsSync } from 'node:fs'
+import { app, clipboard, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc'
 import type { IpcApi, IpcChannel } from '@shared/ipc'
 import { emitMainEvent, onMainEvent } from './events'
@@ -434,6 +435,15 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
   handle('app:setTrayLabels', async (labels) => setTrayLabels(labels))
   handle('app:copyText', async (text) => {
     if (typeof text === 'string') clipboard.writeText(text.slice(0, 10_000))
+  })
+  handle('app:openThirdPartyNotices', async () => {
+    // Shipped by electron-builder (extraResources); in development, the file
+    // `npm run notices` writes.
+    const file = app.isPackaged
+      ? join(process.resourcesPath, 'THIRD_PARTY_NOTICES.txt')
+      : join(app.getAppPath(), 'out', 'THIRD_PARTY_NOTICES.txt')
+    if (!existsSync(file)) return false
+    return (await shell.openPath(file)) === ''
   })
 
   // Remote API (phone app over Tailscale). Pairing/revoking is only possible

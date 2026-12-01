@@ -129,6 +129,8 @@ export const bridge = {
   setTrayLabels: (labels: TrayLabels): Promise<void> =>
     api?.['app:setTrayLabels'](labels) ?? Promise.resolve(),
   copyText: (text: string): Promise<void> => api?.['app:copyText'](text) ?? Promise.resolve(),
+  openThirdPartyNotices: (): Promise<boolean> =>
+    api?.['app:openThirdPartyNotices']() ?? Promise.resolve(false),
 
   // remote API (phone app over Tailscale)
   remoteStatus: (): Promise<RemoteStatus> =>

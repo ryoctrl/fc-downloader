@@ -712,6 +712,30 @@ const PREVIEW_POST = {
   postedAt: '2026-01-23T12:00:00.000Z'
 }
 
+/** The licenses of the third-party software in the app (THIRD_PARTY_NOTICES.txt). */
+function ThirdPartyNotices() {
+  const { L } = useApp()
+  const [missing, setMissing] = useState(false)
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ color: 'var(--text-3)' }}>{L.thirdPartyNotices}</div>
+        <div style={{ fontSize: 11.5, color: missing ? 'var(--danger)' : 'var(--text-3)' }}>
+          {missing ? L.thirdPartyNoticesMissing : L.thirdPartyNoticesHint}
+        </div>
+      </div>
+      <Btn
+        size="sm"
+        variant="ghost"
+        icon="external"
+        onClick={() => void bridge.openThirdPartyNotices().then((ok) => setMissing(!ok))}
+      >
+        {L.thirdPartyNoticesOpen}
+      </Btn>
+    </div>
+  )
+}
+
 export function SettingsScreen() {
   const app = useApp()
   const L = app.L
@@ -1272,6 +1296,7 @@ export function SettingsScreen() {
               <span style={{ color: 'var(--text-3)' }}>fc-downloader</span>
               <span style={{ fontFamily: 'var(--mono)' }}>v{__APP_VERSION__}</span>
             </div>
+            <ThirdPartyNotices />
             <div
               style={{
                 display: 'flex',
