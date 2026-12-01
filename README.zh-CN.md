@@ -104,7 +104,7 @@
 
 ### 4. 从手机使用（Tailscale，可选）
 
-可以从通过 [Tailscale](https://tailscale.com/) 连接的手机浏览资料库，并开始或停止下载。收藏在电脑和手机之间共享。
+可以从通过 [Tailscale](https://tailscale.com/) 连接的手机浏览资料库，并开始或停止下载。收藏在电脑和手机之间共享。手机应用打开期间，下载结束时会发送通知。
 默认关闭，不会公开到互联网。
 
 1. 在手机上安装 Tailscale 并登录（电脑无需安装 Tailscale）。

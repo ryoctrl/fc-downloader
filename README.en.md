@@ -101,7 +101,7 @@ Reopen the window from the tray icon. To quit the app, choose "Quit" from the tr
 
 #### 4. Use from your phone (Tailscale, optional)
 
-From your own phone connected with [Tailscale](https://tailscale.com/), you can browse the library and start or stop downloads. Favorites are shared between the PC and the phone.
+From your own phone connected with [Tailscale](https://tailscale.com/), you can browse the library and start or stop downloads. Favorites are shared between the PC and the phone. While the phone app is open, it tells you when a download finishes.
 It is off by default and never exposed to the internet.
 
 1. Install Tailscale on the phone and sign in (no Tailscale needed on the PC).
