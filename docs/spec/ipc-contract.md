@@ -40,6 +40,9 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `library:backfillAvatars` | — | `number` | アイコンの無いクリエイターのアイコン取得 |
 | `library:reconcile` | — | `{ removedPosts, updatedPosts, removedFiles }` | 台帳とディスクの照合 |
 | `viewer:tree` | — | `ViewerNode[]` | ディスク走査のツリー |
+| `favorites:list` | — | `string[]` | お気に入りの投稿キー（`serviceId/creatorId/postId`）。PC の `favorites.json` に保存し、スマホと共有 |
+| `favorites:set` | `key, on` | `string[]` | お気に入りの追加（`on`）・解除。結果の一覧を返し、`favorites:changed` を出す |
+| `favorites:import` | `keys` | `string[]` | まとめて追加（デスクトップが以前 localStorage に持っていたお気に入りの移行用。起動時に 1 回） |
 | `viewer:openPath` | `path` | `void` | OS ファイラで開く |
 | `archive:extract` | `dirPath, fileName, password?` | `ExtractResult` | zip を解凍 |
 | `archive:hasZipPassword` | `dirPath` | `boolean` | 投稿のパスワードを記憶済みか |
@@ -83,6 +86,7 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `download:queue` | `{ active, queued }` | 実行中と待機中のサービス |
 | `services:authChanged` | `{ serviceId, loggedIn }` | 認証状態変化 |
 | `creators:progress` | `{ serviceId, done, total }` | クリエイター一覧の取得進捗 |
+| `favorites:changed` | `string[]` | お気に入りが変わった（スマホからの変更もウィンドウにすぐ反映する） |
 | `remote:status` | `RemoteStatus` | リモート API と Tailscale 端末の状態が変わった（設定画面の表示更新） |
 
 renderer では `window.api.on(event, listener)` で購読し、戻り値の関数で解除する。

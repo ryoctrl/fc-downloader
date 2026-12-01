@@ -49,6 +49,8 @@ function fakeApi(): RemoteApi {
     'viewer:tree': async () => {
       throw new Error('boom (internal detail)')
     },
+    'favorites:list': record('favorites:list', ['fanbox/creator-1/post-1']),
+    'favorites:set': record('favorites:set', ['fanbox/creator-1/post-1']),
     'download:start': record('download:start', undefined),
     'download:cancel': record('download:cancel', undefined),
     'download:status': record('download:status', [])
@@ -214,6 +216,21 @@ describe('calls', () => {
     expect((await call('download:start', ['fanbox', { ...opts, concurrency: 100 }])).status).toBe(
       400
     )
+  })
+
+  it('reads and sets favorites, rejecting malformed keys', async () => {
+    calls.length = 0
+    const list = await call('favorites:list', [])
+    expect(((await list.json()) as { result: string[] }).result).toEqual([
+      'fanbox/creator-1/post-1'
+    ])
+    expect((await call('favorites:set', ['fanbox/creator-1/post-1', false])).status).toBe(200)
+    expect(calls.at(-1)).toEqual({
+      channel: 'favorites:set',
+      args: ['fanbox/creator-1/post-1', false]
+    })
+    expect((await call('favorites:set', ['../x', true])).status).toBe(400)
+    expect((await call('favorites:import', [['fanbox/creator-1/post-1']])).status).toBe(403)
   })
 
   it('hides internal error details', async () => {

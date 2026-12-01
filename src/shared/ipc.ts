@@ -100,6 +100,14 @@ export interface IpcApi {
 
   'posts:list': { args: []; result: LibraryPost[] }
   'posts:files': { args: [dirPath: string]; result: LibraryFile[] }
+  /** Favorite post keys (`serviceId/creatorId/postId`), kept on the PC and
+   *  shared with the phone app. */
+  'favorites:list': { args: []; result: string[] }
+  /** Add (`on`) or remove a favorite; returns the resulting list. */
+  'favorites:set': { args: [key: string, on: boolean]; result: string[] }
+  /** Add many at once (moving the desktop's old locally kept favorites over);
+   *  returns the resulting list. */
+  'favorites:import': { args: [keys: string[]]; result: string[] }
   /** Delete a non-recorded file from a post's folder (within the download root) —
    * e.g. a PSD export the user saved. Refuses to delete recorded downloads.
    * Returns true if the file was removed. */
@@ -178,6 +186,9 @@ export const IPC_CHANNELS = [
   'posts:list',
   'posts:files',
   'posts:deleteFile',
+  'favorites:list',
+  'favorites:set',
+  'favorites:import',
   'library:backfillAvatars',
   'library:reconcile',
   'app:checkUpdate',
@@ -226,6 +237,8 @@ export interface IpcEvents {
   /** Progress while enumerating a service's creator list. `total` is 0 until the
    *  count is known (indeterminate). Emitted during `creators:list`. */
   'creators:progress': { serviceId: ServiceId; done: number; total: number }
+  /** The favorites changed (from this window or the phone): the full list. */
+  'favorites:changed': string[]
   /** Remote API / Tailscale device state changed (settings screen). */
   'remote:status': RemoteStatus
 }

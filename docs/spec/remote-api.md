@@ -143,11 +143,13 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 | `posts:list` | なし | `dirPath` は相対パス、`coverUrl` / `creatorIconUrl` はメディア URL |
 | `posts:files` | `dirPath`（相対） | `url` / `thumbUrl` はメディア URL |
 | `viewer:tree` | なし | `path` は相対パス |
+| `favorites:list` | なし | お気に入りの投稿キー（`serviceId/creatorId/postId`）の一覧。デスクトップと共有 |
+| `favorites:set` | `key`, `on` | `key` は 3 つ以上の空でない部分を `/` でつないだ 512 文字以内の文字列（制御文字なし）、`on` は真偽値。結果の一覧を返す |
 | `download:start` | `serviceId`, `options` | `options` は既知の項目だけを検証して作り直す（`creatorIds` は安全な ID のみ、`concurrency` は 1〜8 の整数、`includeKinds` は既知の種類のみ、`period` は日時文字列） |
 | `download:cancel` | なし | |
 | `download:status` | なし | |
 
-外に出さないもの: 削除（`posts:deleteFile`）、展開（`archive:*`）、設定（`settings:*`。`settings:get` は
+外に出さないもの: お気に入りの一括取り込み（`favorites:import`。デスクトップの旧データの移行専用）、削除（`posts:deleteFile`）、展開（`archive:*`）、設定（`settings:*`。`settings:get` は
 zip のパスワードを含む）、クリエイターの追加と削除、ログイン情報の操作、OS のダイアログやシェルを開くもの、
 `psd:read`（大きなバイナリ。スマホはメディア URL から読む）。
 
