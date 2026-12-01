@@ -1,0 +1,150 @@
+# リモート API（スマホアプリ向け）
+
+PC の fc-downloader を、スマホから Tailscale 経由で使うための HTTP API。方式の決定は
+[ADR 0004](../adr/0004-remote-access.md)。実装は `src/main/remote/`。
+
+## 公開のしかた
+
+- 設定 `AppSettings.remoteAccess`（`{ enabled, port }`、既定はオフ、既定ポート 47823）が有効のときだけ、
+  **127.0.0.1:<port>** で待ち受ける。
+- 利用者が PC で次を実行し、自分の tailnet にだけ HTTPS で公開する（`--bg` で再起動後も残る）。
+
+  ```
+  tailscale serve --bg --https=443 http://127.0.0.1:47823
+  ```
+
+- `Host` ヘッダーは `127.0.0.1` / `localhost` / `*.ts.net` だけを受け付ける（それ以外は 421）。
+
+## 認証
+
+| 対象 | 条件 |
+|---|---|
+| `/api/v1/*` | `Authorization: Bearer <端末の合言葉>` と `Tailscale-User-Login` の両方。合言葉は登録済みで失効していないこと。利用者は端末の初回利用時の値に固定され、以後は一致が必要 |
+| `/media/*` | URL に入った署名が正しく期限内であること（`<img>` / `<video>` は Authorization を付けられないため）。加えて `Tailscale-User-Login` があること |
+
+失敗時は 401（`/media` の署名不正・期限切れは 403）。合言葉は PC に SHA-256 のハッシュだけを保存する
+（userData の `remote-devices.json`）。
+
+## パスと URL の扱い
+
+- PC 上の絶対パスは外に出さない。結果の `dirPath` / `path` / `extractedDir` はダウンロード先フォルダからの
+  相対パス（`/` 区切り）に変え、フォルダ外のものは項目ごと落とす。
+- 引数のパスも相対パスで受け取り、`realpath` でリンクをたどった先がフォルダ内であることを確かめる
+  （Windows では大文字小文字を区別しない）。`..`・絶対パス・ドライブ指定は 400。
+- 結果の `fcfile://` URL は署名付きのメディア URL（`/media/...`、PC の URL からの相対）に置き換える。
+  スマホ側は自分が接続している PC の URL を前に付けて使う。
+
+## API Endpoint
+
+### 接続確認
+
+- Method: `GET`
+- Path: `/api/v1/ping`
+
+#### Response
+
+- 200
+
+```json
+{ "app": "fc-downloader", "version": "1.0.59", "device": "iPhone" }
+```
+
+- 401
+
+```json
+{ "error": "unauthorized" }
+```
+
+### ダウンロード状況
+
+- Method: `GET`
+- Path: `/api/v1/download/snapshot`
+
+スマホは進捗画面を開いている間だけ、これを数秒ごとに取りに行く（常時接続はしない）。
+
+#### Response
+
+- 200
+
+```json
+{
+  "queue": { "active": "fanbox", "queued": ["fantia"] },
+  "progress": { "total": 120, "completed": 30, "skipped": 10, "failed": 0, "inFlight": 2, "postsCompleted": 5, "postsTotal": 40, "bytesDownloaded": 1048576, "bytesTotal": 0 },
+  "done": null,
+  "updatedAt": "2026-11-30T12:00:00.000Z"
+}
+```
+
+`progress` / `done` は `DownloadProgress`（`src/shared/types.ts`）。まだ何も無いときは `null`。
+
+### 処理の呼び出し
+
+- Method: `POST`
+- Path: `/api/v1/call/<channel>`
+- Content-Type: `application/json`（本文は最大 256 KiB）
+
+#### Request Parameters
+
+| パラメータ名 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `args` | array | ○ | `<channel>` の引数（[ipc-contract.md](ipc-contract.md) と同じ並び）。下表の変換・検証を受ける |
+
+呼べるチャネル（これ以外は 403、存在しない名前は 404）:
+
+| チャネル | 引数 | 備考 |
+|---|---|---|
+| `services:list` | なし | |
+| `services:checkAuth` | `serviceId` | |
+| `creators:list` | `serviceId` | |
+| `creators:checkNew` | `serviceId` | |
+| `posts:list` | なし | `dirPath` は相対パス、`coverUrl` / `creatorIconUrl` はメディア URL |
+| `posts:files` | `dirPath`（相対） | `url` / `thumbUrl` はメディア URL |
+| `viewer:tree` | なし | `path` は相対パス |
+| `download:start` | `serviceId`, `options` | `options` は既知の項目だけを検証して作り直す（`creatorIds` は安全な ID のみ、`concurrency` は 1〜8 の整数、`includeKinds` は既知の種類のみ、`period` は日時文字列） |
+| `download:cancel` | なし | |
+| `download:status` | なし | |
+
+外に出さないもの: 削除（`posts:deleteFile`）、展開（`archive:*`）、設定（`settings:*`。`settings:get` は
+zip のパスワードを含む）、クリエイターの追加と削除、ログイン情報の操作、OS のダイアログやシェルを開くもの、
+`psd:read`（大きなバイナリ。スマホはメディア URL から読む）。
+
+#### Response
+
+- 200
+
+```json
+{ "result": [ { "postId": "post-1", "dirPath": "fanbox/creator-1/2026/01/post-1", "coverUrl": "/media/1764500000000/<署名>/fanbox/creator-1/2026/01/post-1/1.jpg" } ] }
+```
+
+- 400（引数・パス・JSON の不正）
+
+```json
+{ "error": "invalid path" }
+```
+
+- 403 / 404 / 405 / 413 / 415 / 500（500 は内部の詳細を返さない）
+
+```json
+{ "error": "not allowed remotely" }
+```
+
+### メディア
+
+- Method: `GET`（`HEAD` も可）
+- Path: `/media/<期限 ms>/<署名>/<相対パス>`
+
+署名は `HMAC-SHA256(期限 + "\n" + 相対パス)`（base64url）。鍵はアプリの起動ごとに作り直すので、
+有効期限（10 分）か PC アプリの再起動のどちらか早い方で無効になる。署名を URL のパスに入れているのは、
+画面が `?w=<幅>` を付けてサムネイルを取るため。
+
+#### Request Parameters
+
+| パラメータ名 | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `w` | number | - | 画像の縮小版の幅（最大 4096）。画像以外は無視 |
+| `Range` ヘッダー | string | - | `bytes=<開始>-<終了>`。動画の途中再生用 |
+
+#### Response
+
+- 200 / 206（Range 指定時）: ファイル本体。`Cache-Control: private, max-age=86400, immutable`
+- 401（利用者ヘッダーなし）/ 403（署名不正・期限切れ）/ 404（無い、またはフォルダ外）

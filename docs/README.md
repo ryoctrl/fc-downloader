@@ -12,12 +12,14 @@
 - [ipc-contract.md](spec/ipc-contract.md) — main↔renderer の IPC 契約
 - [ui-design.md](spec/ui-design.md) — 画面構成・表示言語
 - [security-and-legal.md](spec/security-and-legal.md) — セキュリティと利用前提
+- [remote-api.md](spec/remote-api.md) — スマホアプリ向けのリモート API（Tailscale 経由）
 
 ## 意思決定記録 (adr/)
 
 - [0001-desktop-framework.md](adr/0001-desktop-framework.md) — Electron 採用
 - [0002-ui-stack.md](adr/0002-ui-stack.md) — React + TS + Vite 採用
 - [0003-metadata-store.md](adr/0003-metadata-store.md) — 台帳は JSON ストア（SQLite は将来の選択肢）
+- [0004-remote-access.md](adr/0004-remote-access.md) — スマホからの利用は Electron のまま HTTP API と Tailscale Serve
 
 ## 利用者向け文書の言語
 

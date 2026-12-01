@@ -35,7 +35,8 @@ src/
                throttle.ts (per-service politeness gap)
     download/  Download engine (enumerate -> dedup -> fetch w/ concurrency)
     storage/   layout.ts (paths/dedup key), db.ts (JSON ledger), settings.ts,
-               viewer.ts, files.ts, thumbnails.ts
+               viewer.ts, files.ts, thumbnails.ts, serve-file.ts (file
+               responses shared by fcfile:// and the remote API)
     archive/   zip extraction (incl. ZipCrypto passwords)
     protocol/  fcfile:// (downloaded media) + fcicon:// handlers
     webview/   popup routing for the service <webview> (sign-in popups in-app)
@@ -43,6 +44,10 @@ src/
     startup/   launch-at-login (OS login item)
     tray/      "keep running in the tray" (close hides the window; policy.ts is
                the pure, tested part)
+    remote/    HTTP API for the phone app over Tailscale (127.0.0.1 only, off
+               by default; server.ts + devices/paths/sign/translate are
+               Electron-free and tested; index.ts wires it). ADR 0004,
+               docs/spec/remote-api.md
     ipc/       handlers.ts: the main API table (createMainApi) + its ipcMain
                registration; events.ts: push-event bus (window is one subscriber)
     index.ts   App bootstrap
