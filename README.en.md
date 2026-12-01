@@ -104,13 +104,14 @@ Reopen the window from the tray icon. To quit the app, choose "Quit" from the tr
 From your own phone connected with [Tailscale](https://tailscale.com/), you can browse the library and start or stop downloads.
 It is off by default and never exposed to the internet.
 
-1. Install Tailscale on the PC and the phone and sign in with the same account.
+1. Install Tailscale on the phone and sign in (no Tailscale needed on the PC).
 2. In Settings → "Use from your phone (Tailscale)", turn on **Enable remote access**.
-3. Run the `tailscale serve …` command shown there once on the PC (it is published over HTTPS to your own Tailscale devices only).
-4. Click **Pair device** to issue a token, and enter it in the phone app together with the PC URL (`https://<PC machine name>.<tailnet name>.ts.net`). The token is shown only once.
+3. Click **Approve in browser**, sign in with the same account as the phone, and approve adding the device "fc-downloader".
+   If asked to turn on MagicDNS and HTTPS certificates, do so on the DNS page via **Open admin console**.
+4. Click **Pair device** to issue a token, and enter it in the phone app together with the URL shown in Settings (`https://fc-downloader.<tailnet name>.ts.net`). The token is shown only once.
 
-> Getting an HTTPS certificate with Tailscale publishes the PC's machine name in public certificate logs. Use a machine name that doesn't identify you.
-> Use "Unpair" to stop a device you no longer use from connecting.
+> Getting an HTTPS certificate publishes the device name "fc-downloader" in public certificate logs.
+> "Unpair" stops a phone you no longer use from connecting; "Disconnect from Tailscale" takes the app itself off your tailnet.
 
 ---
 
@@ -128,6 +129,7 @@ It is off by default and never exposed to the internet.
 ## Build from source
 
 Development uses Node.js 24 and npm. Dependency versions are pinned by `package-lock.json`.
+Building the installers (`npm run dist`) also needs [Go](https://go.dev/) for the bundled Tailscale helper (`sidecar/tsnet`; version in its `go.mod`).
 
 ```bash
 npm ci

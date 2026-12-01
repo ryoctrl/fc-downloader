@@ -48,3 +48,26 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The Tailscale sidecar (Go) — vet, test, build.
+  sidecar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sidecar/tsnet
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sidecar/tsnet/go.mod
+          cache-dependency-path: sidecar/tsnet/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: go build -trimpath -o /dev/null .

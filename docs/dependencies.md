@@ -17,6 +17,8 @@
 | vitest | 5.0.x | テストランナー |
 | typescript | 5.x | 型チェック |
 | sharp | 0.35.x | アイコン生成スクリプト（`scripts/gen-icons.mjs`）専用 |
+| Go | 1.27.x（`sidecar/tsnet/go.mod`） | Tailscale の補助プログラムのビルド（`npm run build:sidecar`。`dist` / `pack` が呼ぶ）。CI・リリースは `setup-go` で `go.mod` のバージョンを使う |
+| tailscale.com（Go） | 1.106.x | 補助プログラムが使う `tsnet`（アプリ自身を Tailscale の端末にする）。更新は `cd sidecar/tsnet && go get tailscale.com@latest && go mod tidy` |
 
 ## 互換性の制約
 
@@ -58,3 +60,4 @@ peer dependency（同居する vite のバージョンを指定する依存）�
 | 2026-10-30 | [#210](https://github.com/ryoctrl/fc-downloader/pull/210) | vite 5.4.21 → 8.3.5、electron-vite 2.3.0 → 6.0.0、@vitejs/plugin-react 4.7.0 → 6.1.2、vitest 2.1.9 → 5.0.5 | セキュリティ修正（vite・vitest・tinypool ほか）。Dependabot の #203・#204・#207 を 1 本にまとめたもの |
 | 2026-10-30 | [#212](https://github.com/ryoctrl/fc-downloader/pull/212) | electron-builder 25.1.8 → 26.18.0 | セキュリティ修正（同梱の app-builder-lib・builder-util-runtime・@xmldom/xmldom・ip-address など）。Dependabot の PR は無し |
 | 2026-10-30 | 本 PR | brace-expansion 1.1.15 → 1.1.21・5.0.6 → 5.0.12、js-yaml 4.2.0 → 4.3.2（いずれも間接依存。lock のみ） | セキュリティ修正。`npm audit fix` で `npm audit` が 0 件になる |
+| 2026-11-30 | 本 PR | Go 1.27（`sidecar/tsnet`）と tailscale.com 1.106.1 を追加 | スマホから使うため、アプリ自身を Tailscale の端末にする補助プログラムを同梱（ADR 0004） |

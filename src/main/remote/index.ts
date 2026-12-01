@@ -1,46 +1,87 @@
 /**
  * Electron-side wiring of the remote API: owns the paired-device store, the
- * media signer and the download snapshot, and starts/stops the HTTP server to
- * match `AppSettings.remoteAccess` (127.0.0.1:<port> only). See server.ts.
+ * media signer and the download snapshot, starts/stops the HTTP server
+ * (127.0.0.1:<port> only, see server.ts) to match `AppSettings.remoteAccess`,
+ * and runs the app's own Tailscale device (tailscale.ts) that publishes it to
+ * the user's tailnet. Status changes are pushed as the `remote:status` event.
  */
 import type { Server } from 'node:http'
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app, shell } from 'electron'
+import { emitMainEvent } from '@main/ipc/events'
 import type { MainApi } from '@main/ipc/handlers'
 import { getSettings } from '@main/storage/settings'
 import { serveDownloadedFile } from '@main/storage/serve-file'
 import { getThumbnail } from '@main/storage/thumbnails'
-import { isValidRemotePort, type RemoteStatus } from '@shared/remote'
+import { isValidRemotePort, TAILSCALE_HOSTNAME, type RemoteStatus } from '@shared/remote'
 import { DeviceStore } from './devices'
 import { createRemoteServer } from './server'
 import { createMediaSigner } from './sign'
 import { createDownloadSnapshot } from './snapshot'
+import { TailscaleNode } from './tailscale'
+
+type LocalStatus = Omit<RemoteStatus, 'tailscale'>
 
 interface Context {
   api: MainApi
   devices: DeviceStore
+  tailscale: TailscaleNode
   server: Server | null
-  status: RemoteStatus
+  local: LocalStatus
 }
 
 let ctx: Context | null = null
 /** Serializes start/stop so quick settings toggles can't race. */
 let chain: Promise<unknown> = Promise.resolve()
 
+function sidecarPath(): string {
+  const exe = process.platform === 'win32' ? 'fc-tsnet.exe' : 'fc-tsnet'
+  // Packaged: electron-builder extraResources; dev: npm run build:sidecar.
+  return app.isPackaged
+    ? join(process.resourcesPath, 'tsnet', exe)
+    : join(app.getAppPath(), 'sidecar', 'tsnet', 'bin', exe)
+}
+
 /** Set up the remote API (after settings are loaded) and start it if enabled. */
 export function initRemote(api: MainApi): void {
-  const devices = new DeviceStore(join(app.getPath('userData'), 'remote-devices.json'))
-  ctx = { api, devices, server: null, status: { running: false } }
+  const userData = app.getPath('userData')
+  const tailscale = new TailscaleNode({
+    binPath: sidecarPath(),
+    stateDir: join(userData, 'tailscale'),
+    hostname: TAILSCALE_HOSTNAME,
+    onChange: () => emitMainEvent('remote:status', getRemoteStatus())
+  })
+  const devices = new DeviceStore(join(userData, 'remote-devices.json'))
+  ctx = { api, devices, tailscale, server: null, local: { running: false } }
   void syncRemoteServer()
 }
 
 export function getRemoteStatus(): RemoteStatus {
-  return ctx ? { ...ctx.status } : { running: false }
+  if (!ctx) return { running: false, tailscale: { state: 'off' } }
+  return { ...ctx.local, tailscale: ctx.tailscale.get() }
 }
 
 /** The paired-device store (for the settings screen). */
 export function getDeviceStore(): DeviceStore | null {
   return ctx?.devices ?? null
+}
+
+/** Open the Tailscale approval page in the browser. Returns false when there
+ *  is no login URL right now (a fresh one is requested; the status event
+ *  brings it). */
+export async function openTailscaleLogin(): Promise<boolean> {
+  const ts = ctx?.tailscale.get()
+  if (ts?.state === 'needsLogin' && ts.authURL) {
+    await shell.openExternal(ts.authURL)
+    return true
+  }
+  ctx?.tailscale.requestLogin()
+  return false
+}
+
+/** Log the app's device out of the tailnet. */
+export function logoutTailscale(): void {
+  ctx?.tailscale.logout()
 }
 
 function listen(server: Server, port: number): Promise<void> {
@@ -66,19 +107,24 @@ function close(server: Server): Promise<void> {
   })
 }
 
-/** Start, stop or move the server to match the current settings. */
+/** Start, stop or move the server (and the Tailscale device) to match the
+ *  current settings. */
 export function syncRemoteServer(): Promise<RemoteStatus> {
   const run = async (): Promise<RemoteStatus> => {
-    if (!ctx) return { running: false }
+    if (!ctx) return getRemoteStatus()
     const c = ctx
     const cfg = getSettings().remoteAccess
     const want = cfg?.enabled && isValidRemotePort(cfg.port) ? cfg.port : null
-    if (c.server && c.status.port !== want) {
+    if (c.server && c.local.port !== want) {
+      c.tailscale.stop()
       await close(c.server)
       c.server = null
-      c.status = { running: false }
+      c.local = { running: false }
     }
-    if (want === null) c.status = { running: false }
+    if (want === null) {
+      c.tailscale.stop()
+      c.local = { running: false }
+    }
     if (want !== null && !c.server) {
       const snapshot = createDownloadSnapshot()
       const server = createRemoteServer({
@@ -94,31 +140,37 @@ export function syncRemoteServer(): Promise<RemoteStatus> {
       try {
         await listen(server, want)
         c.server = server
-        c.status = { running: true, port: want }
+        c.local = { running: true, port: want }
+        c.tailscale.start(want)
       } catch (err) {
         snapshot.dispose()
+        c.tailscale.stop()
         const code = (err as NodeJS.ErrnoException).code
         console.error('[remote] could not listen', err)
-        c.status = {
+        c.local = {
           running: false,
           port: want,
           error: code === 'EADDRINUSE' ? 'portInUse' : 'failed'
         }
       }
     }
-    return { ...c.status }
+    const status = getRemoteStatus()
+    emitMainEvent('remote:status', status)
+    return status
   }
   const next = chain.then(run, run)
   chain = next.catch(() => undefined)
   return next
 }
 
-/** Stop the server (app quit). */
+/** Stop the server and the Tailscale device (app quit). */
 export function stopRemoteServer(): void {
-  if (ctx?.server) {
+  if (!ctx) return
+  ctx.tailscale.stop()
+  if (ctx.server) {
     ctx.server.close()
     ctx.server.closeAllConnections()
     ctx.server = null
-    ctx.status = { running: false }
   }
+  ctx.local = { running: false }
 }

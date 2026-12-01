@@ -35,6 +35,7 @@ CI では secret scan（gitleaks / ggshield）が実行され、検出される�
 ## 開発環境
 
 必要なもの: Node.js 24（CI と同じバージョン）、npm。ネイティブモジュールは使っていないため、Python や MSVC などのビルドツールは不要です。
+インストーラーを作る（`npm run dist`）ときだけ、同梱する Tailscale の補助プログラム（`sidecar/tsnet`）のビルドに [Go](https://go.dev/)（バージョンは `sidecar/tsnet/go.mod`）が必要です。開発版で補助プログラムを動かすときは `npm run build:sidecar` を一度実行します。
 
 ```bash
 npm install        # 依存関係のインストール

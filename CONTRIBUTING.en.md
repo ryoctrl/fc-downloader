@@ -36,7 +36,9 @@ CI runs a secret scan (gitleaks / ggshield); a PR with a finding cannot be merge
 ## Development setup
 
 Requirements: Node.js 24 (the version CI uses) and npm. The app uses no native modules, so build tools such as
-Python or MSVC are not needed.
+Python or MSVC are not needed. Only building the installers (`npm run dist`) also needs [Go](https://go.dev/)
+(version in `sidecar/tsnet/go.mod`) for the bundled Tailscale helper; to run it in the dev app, run
+`npm run build:sidecar` once.
 
 ```bash
 npm install        # install dependencies

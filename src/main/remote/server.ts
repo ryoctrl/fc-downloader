@@ -1,8 +1,8 @@
 /**
  * The remote HTTP API, for the phone app over Tailscale. It listens on
- * 127.0.0.1 only; `tailscale serve` publishes it to the user's tailnet over
- * HTTPS and adds the caller's identity headers (which it strips from incoming
- * requests). Routes:
+ * 127.0.0.1 only; the tsnet sidecar (tailscale.ts, sidecar/tsnet) publishes it
+ * to the user's tailnet over HTTPS and adds the caller's identity header (after
+ * stripping any the client sent). Routes:
  *
  *   GET  /api/v1/ping                  connection check
  *   GET  /api/v1/download/snapshot     latest download state (poll)
@@ -44,7 +44,7 @@ const MAX_BODY_BYTES = 256 * 1024
 const LOGIN_HEADER = 'tailscale-user-login'
 
 /** Host names a legitimate request can carry: the loopback address it listens
- *  on, or the machine's tailnet name when forwarded by `tailscale serve`. */
+ *  on, or the device's tailnet name when forwarded by the tsnet sidecar. */
 export function isAllowedHost(host: string | undefined): boolean {
   if (!host) return false
   return (
@@ -127,7 +127,7 @@ async function handleMedia(
     sendJson(res, 405, { error: 'method not allowed' }, { Allow: 'GET, HEAD' })
     return
   }
-  // Every legitimate request arrives through `tailscale serve`, which adds this.
+  // Every legitimate request arrives through the tsnet sidecar, which adds this.
   if (!header(req, LOGIN_HEADER)) {
     sendJson(res, 401, { error: 'unauthorized' })
     return
