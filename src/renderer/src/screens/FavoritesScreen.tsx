@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { FC } from '../design/data'
 import { Icon } from '../design/icons'
 import { useApp } from '../design/context'
-import { FilterChip, PostCard } from './LibraryScreen'
+import { FilterChip } from '../design/primitives'
+import { PostCard } from './LibraryScreen'
 
 export function FavoritesScreen() {
   const app = useApp()

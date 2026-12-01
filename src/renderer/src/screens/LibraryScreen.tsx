@@ -14,7 +14,7 @@ import type { Dict, TreeNode, ViewMode } from '../design/types'
 import { FC, fmtSize } from '../design/data'
 import { libraryTotals, type ViewPost } from '../design/library'
 import { Icon } from '../design/icons'
-import { ServiceMark, StatusBadge, Thumb } from '../design/primitives'
+import { FilterChip, ServiceMark, StatusBadge, Thumb } from '../design/primitives'
 import { useApp } from '../design/context'
 import { LibraryImages } from './LibraryImages'
 
@@ -388,42 +388,6 @@ function LibraryTree({
         }}
       />
     </div>
-  )
-}
-
-export function FilterChip({
-  active,
-  onClick,
-  children,
-  icon
-}: {
-  active: boolean
-  onClick: () => void
-  children: ReactNode
-  icon?: string | null
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 5,
-        padding: '5px 11px',
-        borderRadius: 99,
-        fontSize: 12,
-        fontWeight: 500,
-        cursor: 'pointer',
-        fontFamily: 'inherit',
-        whiteSpace: 'nowrap',
-        border: '1px solid ' + (active ? 'transparent' : 'var(--border)'),
-        background: active ? 'var(--accent)' : 'transparent',
-        color: active ? '#fff' : 'var(--text-2)'
-      }}
-    >
-      {icon && <Icon name={icon} size={13} />}
-      {children}
-    </button>
   )
 }
 
