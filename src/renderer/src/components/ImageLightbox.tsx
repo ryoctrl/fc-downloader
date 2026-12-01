@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LibraryFile } from '@shared/types'
 import type { Dict } from '../design/types'
 import { Icon } from '../design/icons'
+import { FitVideo } from './FitVideo'
 
+/** Full-window viewer for a list of images — and videos (`kind: 'video'`),
+ * which play in place. Arrow keys move through the list, Esc closes. */
 export function ImageLightbox({
   images,
   index,
@@ -22,6 +25,7 @@ export function ImageLightbox({
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const canPrev = images.length > 1 && (!loading || index > 0)
   const canNext = images.length > 1 && (!loading || index < images.length - 1)
@@ -41,8 +45,9 @@ export function ImageLightbox({
       } else if (e.key === 'ArrowRight') {
         if (canNext) onNav(1)
       } else if (e.key === 'Tab') {
-        const buttons =
-          rootRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+        const buttons = rootRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), video'
+        )
         if (!buttons?.length) return
         const current = Array.from(buttons).findIndex((button) => button === document.activeElement)
         const next = (current + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length
@@ -57,7 +62,18 @@ export function ImageLightbox({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, onNav, canPrev, canNext])
   const img = images[index]
+  const isVideo = img?.kind === 'video'
+  // Focus a video when it comes up so Space pauses it instead of pressing the
+  // focused close button. (Arrow keys still move through the list: the handler
+  // above cancels the player's own seeking.)
+  useEffect(() => {
+    if (isVideo) videoRef.current?.focus({ preventScroll: true })
+  }, [isVideo, img?.url])
   if (!img) return null
+  const mediaStyle = {
+    maxWidth: caption ? '86vw' : '92vw',
+    maxHeight: caption ? 'calc(100vh - 180px)' : '88vh'
+  }
   const navButton = (dir: 'L' | 'R'): ReactNode => (
     <button
       type="button"
@@ -107,8 +123,26 @@ export function ImageLightbox({
     >
       {failedUrl === img.url ? (
         <div role="status" style={{ color: '#fff', padding: 40 }}>
-          {L.imageUnavailable}
+          {isVideo ? L.videoUnavailable : L.imageUnavailable}
         </div>
+      ) : isVideo ? (
+        <FitVideo
+          // A new element per file: stops the previous video when moving on.
+          key={img.url}
+          ref={videoRef}
+          src={img.url}
+          controls
+          autoPlay
+          aria-label={img.name}
+          onError={() => setFailedUrl(img.url)}
+          onClick={(e) => e.stopPropagation()}
+          {...mediaStyle}
+          style={{
+            transform: caption ? 'translateY(-20px)' : undefined,
+            borderRadius: 8,
+            boxShadow: '0 20px 60px rgba(0,0,0,.5)'
+          }}
+        />
       ) : (
         <img
           key={img.url}
@@ -117,8 +151,7 @@ export function ImageLightbox({
           alt={img.name}
           onClick={(e) => e.stopPropagation()}
           style={{
-            maxWidth: caption ? '86vw' : '92vw',
-            maxHeight: caption ? 'calc(100vh - 180px)' : '88vh',
+            ...mediaStyle,
             transform: caption ? 'translateY(-20px)' : undefined,
             borderRadius: 8,
             boxShadow: '0 20px 60px rgba(0,0,0,.5)'
