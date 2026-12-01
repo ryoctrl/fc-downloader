@@ -4,7 +4,7 @@
  * memory (an app restart voids it). Only its SHA-256 is kept. The phone sends
  * it to POST /api/v1/pair and gets its own device token back. No Electron.
  */
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import { PAIRING_TTL_MS } from '@shared/remote'
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no I/O/0/1 (easy to mistype)
@@ -49,8 +49,8 @@ export class PairingCodes {
   /** A new code for a device to be called `name`. */
   create(name: string): { code: string; expiresAt: number } {
     this.prune()
-    const bytes = randomBytes(LENGTH)
-    const code = [...bytes].map((b) => ALPHABET[b % ALPHABET.length]).join('')
+    // randomInt draws each symbol uniformly (no modulo on random bytes).
+    const code = Array.from({ length: LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
     const expiresAt = this.now() + this.ttlMs
     this.pending.push({ hash: hash(code), name, expiresAt })
     while (this.pending.length > MAX_ACTIVE) this.pending.shift()
