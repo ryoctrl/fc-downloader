@@ -132,6 +132,10 @@ export interface IpcApi {
   'app:setTrayLabels': { args: [labels: TrayLabels]; result: void }
   /** Put text on the OS clipboard (e.g. the URL to enter on the phone, a device token). */
   'app:copyText': { args: [text: string]; result: void }
+  /** Open THIRD_PARTY_NOTICES.txt (the licenses of the third-party software
+   *  the app contains) in the OS's text viewer. False when it isn't there
+   *  (a dev build before `npm run notices`). */
+  'app:openThirdPartyNotices': { args: []; result: boolean }
   /** Remote API state, after any pending start/stop has finished. */
   'remote:status': { args: []; result: RemoteStatus }
   /** Paired devices (never their tokens). */
@@ -196,6 +200,7 @@ export const IPC_CHANNELS = [
   'app:setStartupEnabled',
   'app:setTrayLabels',
   'app:copyText',
+  'app:openThirdPartyNotices',
   'remote:status',
   'remote:listDevices',
   'remote:createPairing',

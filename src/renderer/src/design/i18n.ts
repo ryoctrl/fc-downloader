@@ -294,7 +294,13 @@ export const LANG: Record<Lang, Dict> = {
     tsOwner: '接続できるのは {login} の端末だけです',
     remoteDeviceOtherAccount: 'PC とは別のアカウントのため接続できません',
     about: 'このアプリについて',
-    localOnly: 'すべての処理はこの PC 内で完結します'
+    localOnly: 'すべての処理はこの PC 内で完結します',
+    thirdPartyNotices: 'サードパーティのライセンス',
+    thirdPartyNoticesHint:
+      'このアプリに含まれるライブラリ・書体・補助プログラムの著作権表示と許諾条件',
+    thirdPartyNoticesOpen: '開く',
+    thirdPartyNoticesMissing:
+      'ライセンスの一覧が見つかりません（開発版では npm run notices で作成します）'
   },
   en: {
     appName: 'fc-downloader',
@@ -586,7 +592,13 @@ export const LANG: Record<Lang, Dict> = {
     tsOwner: 'Only devices of {login} can connect',
     remoteDeviceOtherAccount: "Can't connect: a different account than the PC's",
     about: 'About',
-    localOnly: 'Everything runs locally on this PC'
+    localOnly: 'Everything runs locally on this PC',
+    thirdPartyNotices: 'Third-party licenses',
+    thirdPartyNoticesHint:
+      'Copyright notices and licenses of the libraries, fonts and helper program in this app',
+    thirdPartyNoticesOpen: 'Open',
+    thirdPartyNoticesMissing:
+      'The license list was not found (in development, create it with npm run notices)'
   },
   'zh-CN': ZH_CN
 }

@@ -292,5 +292,9 @@ export const ZH_CN: Dict = {
   tsOwner: '仅 {login} 的设备可以连接',
   remoteDeviceOtherAccount: '账号与电脑不同，无法连接',
   about: '关于',
-  localOnly: '所有处理均在本机完成'
+  localOnly: '所有处理均在本机完成',
+  thirdPartyNotices: '第三方许可',
+  thirdPartyNoticesHint: '本应用所含库、字体和辅助程序的版权声明与许可条款',
+  thirdPartyNoticesOpen: '打开',
+  thirdPartyNoticesMissing: '未找到许可列表（开发版请用 npm run notices 生成）'
 }
