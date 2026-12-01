@@ -114,7 +114,8 @@ export interface AppState {
   /** Per-service creator ids that have a downloadable post newer than on disk
    *  (the "new posts" indicator), cached like the creator list. */
   newByService: Record<string, string[]>
-  /** Favorited post keys (serviceId/creatorId/postId), persisted locally. */
+  /** Favorited post keys (serviceId/creatorId/postId), kept on the PC and shared
+   *  with the phone app (favorites:* channels). */
   favs: Set<string>
   download: DownloadState | null
   /** Latest progress snapshot for the active/last run, kept at the app level so

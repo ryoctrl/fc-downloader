@@ -3,6 +3,7 @@ import { app, BrowserWindow, ipcMain, shell, webContents } from 'electron'
 import { createMainApi, forwardEventsToWindow, registerIpcHandlers } from './ipc/handlers'
 import { initDb, closeDb } from './storage/db'
 import { getSettings, initSettings, updateSettings } from './storage/settings'
+import { initFavorites } from './storage/favorites'
 import { registerFcfileHandler, registerFcfileScheme } from './protocol/fcfile'
 import { registerFciconHandler, registerFciconScheme } from './protocol/fcicon'
 import { keepPopupInApp } from './webview/popup'
@@ -206,6 +207,7 @@ app.whenReady().then(() => {
   const defaultDownloadRoot = join(app.getPath('documents'), 'fc-downloader')
   initDb(userData)
   initSettings(userData, defaultDownloadRoot)
+  initFavorites(userData)
   registerFcfileHandler() // after settings: the handler reads the download root
   registerFciconHandler()
   const api = createMainApi(() => mainWindow)
