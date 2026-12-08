@@ -5,6 +5,8 @@
 A desktop app that **downloads the content you support on Fantia / pixiv FANBOX / Patreon / ci-en
 to your own PC and lets you browse it there**.
 
+📱 **The iPhone app is now on the [App Store](https://apps.apple.com/app/fc-downloader/id6841430901).** Browse your PC's library and start downloads from your iPhone.
+
 This is the English version of the [project README](README.md).
 
 <p align="center">
@@ -28,6 +30,7 @@ This is the English version of the [project README](README.md).
   password-protected ones), and view PSD layers and export images.
 - 📁 **Your folder layout** — set folder-name patterns using the creator name, post title and more.
 - ⚙️ **Automation** — download from all sites at once, or automatically every day.
+- 📱 **From your iPhone too** — with the [iPhone app](https://apps.apple.com/app/fc-downloader/id6841430901), browse the PC's library and start or stop downloads (connected over Tailscale; optional).
 - 🌐 **日本語 / English / 简体中文** — switch the UI language.
 
 ---
@@ -60,6 +63,13 @@ This is the English version of the [project README](README.md).
 3. If macOS says it can't be opened, **right-click `fc-downloader` → "Open"**.
 
 > When a new version is released, the app shows a notice at the top on startup (you download it yourself).
+
+### 📱 iPhone (optional)
+
+[**Get it on the App Store**](https://apps.apple.com/app/fc-downloader/id6841430901) (free, iOS 18 or later)
+
+The iPhone app connects over Tailscale to fc-downloader running on your PC; it can't be used on its own.
+Install the desktop app first, then pair your iPhone as described in "4. Use from your phone" below.
 
 ---
 
@@ -102,9 +112,9 @@ Reopen the window from the tray icon. To quit the app, choose "Quit" from the tr
 #### 4. Use from your phone (Tailscale, optional)
 
 From your own phone connected with [Tailscale](https://tailscale.com/), you can browse the library and start or stop downloads. Favorites are shared between the PC and the phone. While the phone app is open, it tells you when a download finishes.
-It is off by default and never exposed to the internet.
+It is off by default and never exposed to the internet. The phone app is available for iPhone on the [App Store](https://apps.apple.com/app/fc-downloader/id6841430901).
 
-1. Install Tailscale on the phone and sign in (no Tailscale needed on the PC).
+1. Install [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) and [Tailscale](https://apps.apple.com/app/tailscale/id1470499037) on your iPhone, and sign in to Tailscale (no Tailscale needed on the PC).
 2. In Settings → "Use from your phone (Tailscale)", turn on **Enable remote access**.
 3. Click **Approve in browser**, sign in with the same account as the phone, and approve adding the device "fc-downloader".
    If asked to turn on MagicDNS and HTTPS certificates, do so on the DNS page via **Open admin console**.

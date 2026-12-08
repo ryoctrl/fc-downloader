@@ -5,6 +5,8 @@
 **Fantia / pixiv FANBOX / Patreon / ci-en** で支援しているコンテンツを、
 **自分の PC にまとめてダウンロードして閲覧**できるデスクトップアプリです。
 
+📱 **iPhone 版を [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で公開しています。** iPhone から PC のライブラリを見たり、ダウンロードを始めたりできます。
+
 <p align="center">
   <img src="docs/images/library.png" alt="ライブラリ画面" width="860">
 </p>
@@ -26,6 +28,7 @@
   PSD のレイヤー表示・画像書き出しにも対応しています。
 - 📁 **保存フォルダを自由に** — クリエイター名や投稿タイトルを使ったフォルダ名のパターンを設定できます。
 - ⚙️ **自動化** — 全サイト一括ダウンロードや、毎日の自動ダウンロードも。
+- 📱 **iPhone からも** — [iPhone 版](https://apps.apple.com/app/fc-downloader/id6841430901)で、PC のライブラリの閲覧やダウンロードの開始・停止ができます（Tailscale で接続。任意）。
 - 🌐 **日本語・English・简体中文** — 画面の表示言語を切り替えられます。
 
 ---
@@ -57,6 +60,13 @@
 3. 「開けません」と出たら、`fc-downloader` を **右クリック →「開く」** で起動できます。
 
 > 新しいバージョンが公開されると、起動時にアプリ上部でお知らせします（ダウンロードは手動です）。
+
+### 📱 iPhone（任意）
+
+[**App Store から入手**](https://apps.apple.com/app/fc-downloader/id6841430901)（無料・iOS 18 以降）
+
+iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使うアプリです。iPhone 版だけでは使えません。
+PC 版を入れたうえで、下の「4. スマホから使う」の手順で iPhone を登録してください。
 
 ---
 
@@ -97,9 +107,9 @@
 #### 4. スマホから使う（Tailscale・任意）
 
 [Tailscale](https://tailscale.com/) でつないだ自分のスマホから、ライブラリの閲覧とダウンロードの開始・停止ができます。お気に入りは PC とスマホで共有されます。スマホのアプリを開いている間は、ダウンロードが終わると通知で知らせます。
-初期状態ではオフで、インターネットには公開しません。
+初期状態ではオフで、インターネットには公開しません。スマホのアプリは iPhone 版を [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で公開しています。
 
-1. スマホに Tailscale を入れてログインします（PC に Tailscale を入れる必要はありません）。
+1. iPhone に [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) と [Tailscale](https://apps.apple.com/app/tailscale/id1470499037) を入れ、Tailscale にログインします（PC に Tailscale を入れる必要はありません）。
 2. 設定の「スマホから使う（Tailscale）」で **リモート接続を有効にする** をオンにします。
 3. **ブラウザで承認** を押し、開いたページでスマホと同じアカウントにログインして、端末「fc-downloader」の追加を承認します。
    「MagicDNS と HTTPS 証明書を有効にしてください」と出たら、**管理画面を開く** から DNS ページで有効にします。

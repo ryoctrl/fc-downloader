@@ -4,6 +4,8 @@
 
 将你在 **Fantia / pixiv FANBOX / Patreon / ci-en** 上支持的创作者内容，**批量下载到自己的电脑并直接浏览**的桌面应用。
 
+📱 **iPhone 版已在 [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) 上架。** 可以在 iPhone 上浏览电脑中的资料库，或开始下载（中国大陆地区的 App Store 暂未提供）。
+
 本文是[项目说明](README.md)的简体中文版本，包含功能介绍、安装与使用方法，以及语言设置与源码构建说明。
 
 <p align="center">
@@ -24,6 +26,7 @@
 - 🖼️ **直接浏览**：在应用内预览图片、视频和音频。支持解压 ZIP（包括带密码的 ZIP），以及查看 PSD 图层和导出图片。
 - 📁 **自定义保存文件夹**：可以用创作者名、帖子标题等设置文件夹名称格式。
 - ⚙️ **自动执行**：支持所有站点一键批量下载，以及每天定时下载。
+- 📱 **也可以从 iPhone 使用**：通过 [iPhone 版](https://apps.apple.com/app/fc-downloader/id6841430901)浏览电脑中的资料库，并开始或停止下载（通过 Tailscale 连接，可选）。
 - 🌐 **日本語 / English / 简体中文**：可以切换界面语言。
 
 ---
@@ -66,6 +69,13 @@
 
 > 有新版本发布时，应用启动后会在界面上方提示（需要手动下载）。
 
+### 📱 iPhone（可选）
+
+[**从 App Store 获取**](https://apps.apple.com/app/fc-downloader/id6841430901)（免费，需要 iOS 18 或更高版本；中国大陆地区的 App Store 暂未提供）
+
+iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无法单独使用。
+请先安装电脑版，再按下文「4. 从手机使用」的步骤登记 iPhone。
+
 ---
 
 ## 使用方法
@@ -105,9 +115,9 @@
 ### 4. 从手机使用（Tailscale，可选）
 
 可以从通过 [Tailscale](https://tailscale.com/) 连接的手机浏览资料库，并开始或停止下载。收藏在电脑和手机之间共享。手机应用打开期间，下载结束时会发送通知。
-默认关闭，不会公开到互联网。
+默认关闭，不会公开到互联网。手机应用目前提供 iPhone 版（[App Store](https://apps.apple.com/app/fc-downloader/id6841430901)）。
 
-1. 在手机上安装 Tailscale 并登录（电脑无需安装 Tailscale）。
+1. 在 iPhone 上安装 [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) 和 [Tailscale](https://apps.apple.com/app/tailscale/id1470499037)，并登录 Tailscale（电脑无需安装 Tailscale）。
 2. 在「设置 → 从手机使用（Tailscale）」中开启**启用远程连接**。
 3. 点击**在浏览器中批准**，在打开的页面中用与手机相同的账号登录，并批准添加设备「fc-downloader」。
    如果提示需要启用 MagicDNS 和 HTTPS 证书，请通过**打开管理控制台**在 DNS 页面中启用。
