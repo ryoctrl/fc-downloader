@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryoctrl/fc-downloader/releases/latest"><b>⬇️ 下载 Windows / macOS 版（免费）</b></a>
+  <a href="https://github.com/ryoctrl/fc-downloader/releases/latest"><img src="docs/images/download-desktop-zh-cn.svg" alt="下载 Windows / macOS 版" height="48"></a>
 </p>
 
 <p align="center">

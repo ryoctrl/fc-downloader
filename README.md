@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryoctrl/fc-downloader/releases/latest"><b>⬇️ Windows / macOS 版をダウンロード（無料）</b></a>
+  <a href="https://github.com/ryoctrl/fc-downloader/releases/latest"><img src="docs/images/download-desktop-ja.svg" alt="Windows / macOS 版をダウンロード" height="48"></a>
 </p>
 
 <p align="center">
