@@ -80,3 +80,67 @@ a {
 ul {
   padding-left: 1.2em;
 }
+/* Top page: headline and the two download buttons. The App Store badge stays at
+   least 40px tall with clear space of 1/4 of its height around it (Apple's App
+   Store marketing guidelines). */
+.hero {
+  text-align: center;
+  padding: 24px 0 16px;
+}
+.hero .icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+}
+.hero h1 {
+  font-size: 36px;
+  margin: 12px 0 8px;
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  margin: 24px 0 8px;
+}
+.cta a,
+.cta img {
+  display: block;
+}
+.cta .button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.button small {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.cta .badge {
+  height: 48px;
+  width: auto;
+}
+.qr-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.qr-row .qr {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+}
+footer {
+  margin-top: 40px;
+}
