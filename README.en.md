@@ -146,8 +146,6 @@ Open an issue on [GitHub](https://github.com/ryoctrl/fc-downloader/issues). Issu
 
 - This app is a tool for personally backing up and viewing content you support.
   Follow each site’s terms of service and do not redistribute, share or repost downloaded content.
-- Automated retrieval by this app may be prohibited by the terms of service of some sites.
-  Check each site’s terms before you use it.
 - The app is provided “AS IS”, without warranty of any kind, express or implied, including accuracy,
   completeness or fitness for a particular purpose.
 - **The author accepts no liability for any damage or loss arising from the use of, or inability to use,
