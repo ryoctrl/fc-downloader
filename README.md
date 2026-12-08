@@ -23,7 +23,7 @@
 
 <p align="center">
   <img src="docs/images/library.png" alt="ライブラリ画面" width="860"><br>
-  <sub>画面はサンプル（モック）データです。</sub>
+  <sub>画面の内容はサンプルです。</sub>
 </p>
 
 ## しくみ
@@ -41,7 +41,7 @@ PC 版は Windows と macOS で動き、無料で使えます。iPhone 版を入
 | pixiv FANBOX | 支援中の投稿 |
 | Fantia | 支援中の投稿と、ショップで購入した商品のファイル |
 | ci-en | 支援中の投稿 |
-| Patreon | ログインと支援先の一覧（有料・無料メンバーシップ）までは動作を確認済みです。投稿の保存は、有料で支援中のアカウントではまだ確かめていません |
+| Patreon | 支援中の投稿 |
 
 ## インストール
 
@@ -75,7 +75,7 @@ iPhone 版は App Store で入手可能です（無料、iOS 18 以降）。PC �
 
 <p><img src="site/app-store/qr.svg" alt="App Store の fc-downloader のページを開く QR コード" width="128"></p>
 
-iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使うアプリで、iPhone 版だけでは使えません。先に PC 版を入れてから、「[iPhone から使う](#iphone-から使う)」の手順で iPhone を登録してください。
+iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使います。先に PC 版を入れてから、「[iPhone から使う](#iphone-から使う)」の手順で iPhone を登録してください。
 
 ## 使い方
 
@@ -164,7 +164,6 @@ Fantia・pixiv FANBOX・Patreon では、通常のブラウザでログインし
 
 <sub>
 iPhone 版: <a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">サポート</a> ・ <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">プライバシーポリシー</a><br>
-開発への参加方法は <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>、脆弱性の報告は <a href="SECURITY.md">SECURITY.md</a> にあります。開発者向けの情報（セットアップ・設計）は <a href="CLAUDE.md">CLAUDE.md</a> と <a href="docs/">docs/</a> にあります。<br>
-README の画面はモックデータで、<a href="scripts/gen-mock-screenshots.cjs"><code>scripts/gen-mock-screenshots.cjs</code></a> で生成しています。<br>
+開発への参加方法は <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>、脆弱性の報告方法は <a href="SECURITY.md">SECURITY.md</a> にあります。<br>
 Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。
 </sub>

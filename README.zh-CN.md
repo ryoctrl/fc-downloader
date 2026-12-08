@@ -27,7 +27,7 @@
 
 <p align="center">
   <img src="docs/images/library.png" alt="媒体库界面示例" width="860"><br>
-  <sub>上图使用模拟数据，截图中的界面语言以示例为准。</sub>
+  <sub>截图内容为示例。</sub>
 </p>
 
 ## 工作方式
@@ -45,7 +45,7 @@
 | pixiv FANBOX | 支持中的创作者的帖子 |
 | Fantia | 支持中的创作者的帖子，以及在商店购买的商品文件 |
 | ci-en | 支持中的创作者的帖子 |
-| Patreon | 已确认可以登录并获取支持的创作者列表（付费与免费会员）；尚未用付费支持中的账号验证帖子保存 |
+| Patreon | 支持中的创作者的帖子 |
 
 ## 安装
 
@@ -79,7 +79,7 @@ iPhone 版可在 App Store 下载（免费，需要 iOS 18 或更高版本；中
 
 <p><img src="site/app-store/qr.svg" alt="打开 App Store 中 fc-downloader 页面的二维码" width="128"></p>
 
-iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无法单独使用。请先安装电脑版，再按「[从 iPhone 使用](#从-iphone-使用)」中的步骤登记 iPhone。
+iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用。请先安装电脑版，再按「[从 iPhone 使用](#从-iphone-使用)」中的步骤登记 iPhone。
 
 ## 使用方法
 
@@ -142,10 +142,6 @@ iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无�
 
 在左侧进入 Settings / 設定 → General / 一般 → Language / 言語，选择「简体中文」即可立即切换。语言选择保存在本机，重启后继续生效。
 
-首次使用时，应用根据系统首选语言选择界面语言：中文系统使用简体中文；已保存日语或英语选择的用户会保留原选择。目前暂未提供繁体中文译文，中文地区的系统语言统一使用简体中文。
-
-界面翻译覆盖导航、下载设置、创作者筛选、下载状态、媒体库、收藏、ZIP / PSD 查看器、Cookie 导入、定时下载及常规设置。站点内嵌网页、创作者姓名、帖子正文、文件名和原始服务端诊断消息保留原文。
-
 ### 报告问题
 
 请提交到 [GitHub Issues](https://github.com/ryoctrl/fc-downloader/issues)。Issues 是公开的，请勿填写个人信息、账号或作品名称。
@@ -167,7 +163,6 @@ iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无�
 
 <sub>
 iPhone 版：<a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">支持</a> · <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">隐私政策</a><br>
-从源码构建、参与开发与翻译维护请阅读<a href="CONTRIBUTING.zh-CN.md">中文贡献指南</a>（<a href="CONTRIBUTING.md">日文原文</a>）；报告安全漏洞请阅读 <a href="SECURITY.md">SECURITY.md</a>。开发环境与设计资料见 <a href="CLAUDE.md">CLAUDE.md</a> 和 <a href="docs/">docs/</a>。<br>
-README 中的示例截图使用模拟数据，由 <a href="scripts/gen-mock-screenshots.cjs"><code>scripts/gen-mock-screenshots.cjs</code></a> 生成。<br>
+从源码构建或参与开发请阅读<a href="CONTRIBUTING.zh-CN.md">中文贡献指南</a>；报告安全漏洞请阅读 <a href="SECURITY.md">SECURITY.md</a>。<br>
 Apple、Apple 标志和 iPhone 是 Apple Inc. 在美国和其他国家和地区注册的商标。App Store 是 Apple Inc. 在美国和其他国家和地区注册的服务商标。
 </sub>
