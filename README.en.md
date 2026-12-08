@@ -66,7 +66,7 @@ This is the English version of the [project README](README.md).
 
 ### 📱 iPhone (optional)
 
-<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-en.svg" alt="Download on the App Store" height="48"></a></p>
+<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-en.svg" alt="Download on the App Store" width="144"></a></p>
 
 <p><img src="site/app-store/qr.svg" alt="QR code that opens fc-downloader on the App Store" width="128"></p>
 

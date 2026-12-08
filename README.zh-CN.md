@@ -71,7 +71,7 @@
 
 ### 📱 iPhone（可选）
 
-<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-zh-cn.svg" alt="从 App Store 下载" height="48"></a></p>
+<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-zh-cn.svg" alt="从 App Store 下载" width="131"></a></p>
 
 <p><img src="site/app-store/qr.svg" alt="打开 App Store 中 fc-downloader 页面的二维码" width="128"></p>
 

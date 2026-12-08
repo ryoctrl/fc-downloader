@@ -63,7 +63,7 @@
 
 ### 📱 iPhone（任意）
 
-<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-ja.svg" alt="App Store からダウンロード" height="48"></a></p>
+<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-ja.svg" alt="App Store からダウンロード" width="131"></a></p>
 
 <p><img src="site/app-store/qr.svg" alt="App Store の fc-downloader のページを開く QR コード" width="128"></p>
 
