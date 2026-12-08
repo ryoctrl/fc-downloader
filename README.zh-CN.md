@@ -4,7 +4,7 @@
 
 将你在 **Fantia / pixiv FANBOX / Patreon / ci-en** 上支持的创作者内容，**批量下载到自己的电脑并直接浏览**的桌面应用。
 
-📱 **iPhone 版已在 [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) 上架。** 可以在 iPhone 上浏览电脑中的资料库，或开始下载（中国大陆地区的 App Store 暂未提供）。
+📱 **iPhone 版可在 [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) 下载。** 可以在 iPhone 上浏览电脑中的资料库，或开始下载（中国大陆地区的 App Store 暂未提供）。
 
 本文是[项目说明](README.md)的简体中文版本，包含功能介绍、安装与使用方法，以及语言设置与源码构建说明。
 
@@ -71,7 +71,11 @@
 
 ### 📱 iPhone（可选）
 
-[**从 App Store 获取**](https://apps.apple.com/app/fc-downloader/id6841430901)（免费，需要 iOS 18 或更高版本；中国大陆地区的 App Store 暂未提供）
+<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-zh-cn.svg" alt="从 App Store 下载" height="48"></a></p>
+
+<p><img src="site/app-store/qr.svg" alt="打开 App Store 中 fc-downloader 页面的二维码" width="128"></p>
+
+免费，需要 iOS 18 或更高版本（中国大陆地区的 App Store 暂未提供）。在电脑上阅读本文时，可用 iPhone 相机扫描二维码打开 App Store 页面。
 
 iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无法单独使用。
 请先安装电脑版，再按下文「4. 从手机使用」的步骤登记 iPhone。
@@ -115,7 +119,7 @@ iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用，无�
 ### 4. 从手机使用（Tailscale，可选）
 
 可以从通过 [Tailscale](https://tailscale.com/) 连接的手机浏览资料库，并开始或停止下载。收藏在电脑和手机之间共享。手机应用打开期间，下载结束时会发送通知。
-默认关闭，不会公开到互联网。手机应用目前提供 iPhone 版（[App Store](https://apps.apple.com/app/fc-downloader/id6841430901)）。
+默认关闭，不会公开到互联网。手机应用目前提供 iPhone 版，可在 [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) 下载。
 
 1. 在 iPhone 上安装 [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) 和 [Tailscale](https://apps.apple.com/app/tailscale/id1470499037)，并登录 Tailscale（电脑无需安装 Tailscale）。
 2. 在「设置 → 从手机使用（Tailscale）」中开启**启用远程连接**。
@@ -199,3 +203,5 @@ npx electron-builder --win portable --x64 --publish never
 参与开发请阅读[中文贡献指南](CONTRIBUTING.zh-CN.md)（[日文原文](CONTRIBUTING.md)）；报告安全漏洞请阅读 [SECURITY.md](SECURITY.md)。开发环境与设计资料见 [CLAUDE.md](CLAUDE.md) 和 [docs/](docs/)。
 
 README 中的示例截图使用模拟数据，由 [`scripts/gen-mock-screenshots.cjs`](scripts/gen-mock-screenshots.cjs) 生成。
+
+<sub>Apple、Apple 标志和 iPhone 是 Apple Inc. 在美国和其他国家和地区注册的商标。App Store 是 Apple Inc. 在美国和其他国家和地区注册的服务商标。</sub>

@@ -5,7 +5,7 @@
 **Fantia / pixiv FANBOX / Patreon / ci-en** で支援しているコンテンツを、
 **自分の PC にまとめてダウンロードして閲覧**できるデスクトップアプリです。
 
-📱 **iPhone 版を [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で公開しています。** iPhone から PC のライブラリを見たり、ダウンロードを始めたりできます。
+📱 **iPhone 版は [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で入手可能です。** iPhone から PC のライブラリを見たり、ダウンロードを始めたりできます。
 
 <p align="center">
   <img src="docs/images/library.png" alt="ライブラリ画面" width="860">
@@ -63,7 +63,11 @@
 
 ### 📱 iPhone（任意）
 
-[**App Store から入手**](https://apps.apple.com/app/fc-downloader/id6841430901)（無料・iOS 18 以降）
+<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-ja.svg" alt="App Store からダウンロード" height="48"></a></p>
+
+<p><img src="site/app-store/qr.svg" alt="App Store の fc-downloader のページを開く QR コード" width="128"></p>
+
+無料・iOS 18 以降。PC でこのページを見ているときは、iPhone のカメラで QR コードを読み取ると App Store のページが開きます。
 
 iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使うアプリです。iPhone 版だけでは使えません。
 PC 版を入れたうえで、下の「4. スマホから使う」の手順で iPhone を登録してください。
@@ -107,7 +111,7 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 #### 4. スマホから使う（Tailscale・任意）
 
 [Tailscale](https://tailscale.com/) でつないだ自分のスマホから、ライブラリの閲覧とダウンロードの開始・停止ができます。お気に入りは PC とスマホで共有されます。スマホのアプリを開いている間は、ダウンロードが終わると通知で知らせます。
-初期状態ではオフで、インターネットには公開しません。スマホのアプリは iPhone 版を [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で公開しています。
+初期状態ではオフで、インターネットには公開しません。スマホのアプリは、iPhone 版が [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で入手可能です。
 
 1. iPhone に [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) と [Tailscale](https://apps.apple.com/app/tailscale/id1470499037) を入れ、Tailscale にログインします（PC に Tailscale を入れる必要はありません）。
 2. 設定の「スマホから使う（Tailscale）」で **リモート接続を有効にする** をオンにします。
@@ -159,4 +163,5 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 ---
 
 <sub>開発への参加方法は [CONTRIBUTING.md](CONTRIBUTING.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) を参照してください。開発者向けの情報（セットアップ・設計）は [CLAUDE.md](CLAUDE.md) と [docs/](docs/) にあります。
-README の画面はモックデータで、[`scripts/gen-mock-screenshots.cjs`](scripts/gen-mock-screenshots.cjs) で生成しています。</sub>
+README の画面はモックデータで、[`scripts/gen-mock-screenshots.cjs`](scripts/gen-mock-screenshots.cjs) で生成しています。
+Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。</sub>

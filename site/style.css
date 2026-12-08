@@ -80,3 +80,28 @@ a {
 ul {
   padding-left: 1.2em;
 }
+/* App Store badge: keep it at least 40px tall with clear space of 1/4 of its height
+   around it (Apple's App Store marketing guidelines). */
+.store {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin: 16px 0;
+}
+.store a,
+.store img {
+  display: block;
+}
+.store .badge {
+  height: 48px;
+  width: auto;
+}
+.store .qr {
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+}
+footer {
+  margin-top: 40px;
+}
