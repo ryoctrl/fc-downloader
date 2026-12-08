@@ -8,35 +8,45 @@
 </head>
 <body>
 <main>
-  <header>
-    <img src="icon.png" alt="">
+  <div class="hero">
+    <img class="icon" src="icon.png" alt="">
     <h1>fc-downloader</h1>
-  </header>
-  <p>ファンクラブ系サイトの支援中の作品を、自分のパソコンにバックアップして見るためのアプリです。<br>
-    <span class="muted">A desktop app to back up and view the works you support on fan-club sites.</span></p>
+    <p>支援しているコンテンツを、自分のパソコンにまとめて保存して、いつでも見返せるアプリです。<br>
+      <span class="muted">Save the content you support on fan-club sites to your own computer, and come back to it any time.</span></p>
+    <p class="muted">Fantia・pixiv FANBOX・Patreon・ci-en</p>
+    <div class="cta">
+      <a class="button" href="https://github.com/ryoctrl/fc-downloader/releases/latest">Windows / macOS 版をダウンロード<small>Download for Windows / macOS</small></a>
+      <a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img class="badge" src="app-store/badge-ja.svg" alt="App Store からダウンロード"></a>
+    </div>
+  </div>
+
   <section>
     <h2>パソコン版 / Desktop</h2>
-    <p><a href="https://github.com/ryoctrl/fc-downloader">GitHub</a> ·
-      <a href="https://github.com/ryoctrl/fc-downloader/releases/latest">ダウンロード / Download</a></p>
+    <p>Windows・macOS 用。無料で、ソースコードを公開しています。<br>
+      <span class="muted">For Windows and macOS. Free and open source.</span></p>
+    <p><a href="https://github.com/ryoctrl/fc-downloader/releases/latest">ダウンロード / Download</a> ·
+      <a href="https://github.com/ryoctrl/fc-downloader">GitHub</a></p>
   </section>
+
   <section>
     <h2>iPhone 版 / iPhone</h2>
     <p>パソコンの fc-downloader に Tailscale でつないで、iPhone からライブラリを見たり、ダウンロードを始めたりできます。<br>
       <span class="muted">Browse your library and start downloads from your iPhone, connected over Tailscale to fc-downloader on your computer.</span></p>
-    <div class="store">
-      <a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img class="badge" src="app-store/badge-ja.svg" alt="App Store からダウンロード"></a>
+    <div class="qr-row">
       <img class="qr" src="app-store/qr.svg" alt="App Store のページを開く QR コード / QR code for the App Store page">
+      <p class="muted">無料・iOS 18 以降。パソコンでは、iPhone のカメラで QR コードを読み取ると App Store のページが開きます。<br>
+        Free, iOS 18 or later. On a computer, scan the QR code with your iPhone camera to open the App Store page.</p>
     </div>
-    <p class="muted">無料・iOS 18 以降。パソコンでは、iPhone のカメラで QR コードを読み取ると App Store のページが開きます。<br>
-      Free, iOS 18 or later. On a computer, scan the QR code with your iPhone camera to open the App Store page.</p>
     <p><a href="ios/support.html">サポート / Support</a> ·
       <a href="ios/privacy.html">プライバシーポリシー / Privacy Policy</a></p>
   </section>
+
   <section>
     <h2>Android 版 / Android</h2>
     <p><a href="android/support.html">サポート / Support</a> ·
       <a href="android/privacy.html">プライバシーポリシー / Privacy Policy</a></p>
   </section>
+
   <footer>
     <p class="muted">Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。<br>
       Apple, the Apple logo and iPhone are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.</p>

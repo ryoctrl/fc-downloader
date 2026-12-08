@@ -44,6 +44,13 @@ npm test           # 运行 Vitest 测试
 npm run build      # 类型检查并执行 electron-vite 构建
 ```
 
+`npm run build` 包含主进程与界面的 TypeScript 检查。Windows 便携版可使用以下命令打包，输出在 `release/`：
+
+```bash
+npm run build
+npx electron-builder --win portable --x64 --publish never
+```
+
 设计与目录结构说明见 [CLAUDE.md](CLAUDE.md) 和 [docs/](docs/)。以下文档尤其有助于理解项目：
 
 - [整体架构](docs/spec/architecture.md)：模块划分与运行流程。

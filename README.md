@@ -1,21 +1,34 @@
-# fc-downloader
-
-日本語 | [English](README.en.md) | [简体中文](README.zh-CN.md)
-
-**Fantia / pixiv FANBOX / Patreon / ci-en** で支援しているコンテンツを、
-**自分の PC にまとめてダウンロードして閲覧**できるデスクトップアプリです。
-
-📱 **iPhone 版は [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で入手可能です。** iPhone から PC のライブラリを見たり、ダウンロードを始めたりできます。
-
 <p align="center">
-  <img src="docs/images/library.png" alt="ライブラリ画面" width="860">
+  <img src="build/icon.png" alt="" width="112">
 </p>
 
-> 上の画面はサンプル（モック）データです。
+<h1 align="center">fc-downloader</h1>
+
+<p align="center">
+  支援しているコンテンツを、自分の PC にまとめて保存して、いつでも見返せるアプリ。<br>
+  Fantia・pixiv FANBOX・Patreon・ci-en に対応。iPhone からも見られます。
+</p>
+
+<p align="center">
+  日本語 | <a href="README.en.md">English</a> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ryoctrl/fc-downloader/releases/latest"><b>⬇️ Windows / macOS 版をダウンロード（無料）</b></a>
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-ja.svg" alt="App Store からダウンロード" width="131"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/library.png" alt="ライブラリ画面" width="860"><br>
+  <sub>画面はサンプル（モック）データです。</sub>
+</p>
 
 ---
 
-## 何ができる？
+## 特長
 
 - 🔒 **すべて自分の PC の中だけ** — ダウンロードしたファイルは外部に送信されません。
 - 🧩 **いつものログインだけ** — アプリ内のブラウザで各サイトにログインするだけ。アプリ内でログインできないときは、
@@ -28,16 +41,30 @@
   PSD のレイヤー表示・画像書き出しにも対応しています。
 - 📁 **保存フォルダを自由に** — クリエイター名や投稿タイトルを使ったフォルダ名のパターンを設定できます。
 - ⚙️ **自動化** — 全サイト一括ダウンロードや、毎日の自動ダウンロードも。
-- 📱 **iPhone からも** — [iPhone 版](https://apps.apple.com/app/fc-downloader/id6841430901)で、PC のライブラリの閲覧やダウンロードの開始・停止ができます（Tailscale で接続。任意）。
+- 📱 **iPhone からも** — iPhone 版で、PC のライブラリの閲覧やダウンロードの開始・停止ができます。
+  お気に入りは PC と共有されます（Tailscale で接続。任意）。
 - 🌐 **日本語・English・简体中文** — 画面の表示言語を切り替えられます。
+
+---
+
+## 対応サイト
+
+| サイト | 状況 |
+| --- | --- |
+| pixiv FANBOX | ✅ 利用できます |
+| Fantia | ✅ 利用できます（購入済みのショップ商品を含む） |
+| ci-en | ✅ 利用できます |
+| Patreon | ⚠️ ログインと支援先一覧（有料・無料メンバーシップ）は利用できます。投稿の取得は、有料で支援中のアカウントでの確認がまだです |
 
 ---
 
 ## インストール
 
+### パソコン版（Windows / macOS）
+
 [**ここから最新版をダウンロード**](https://github.com/ryoctrl/fc-downloader/releases/latest)して、お使いの OS のファイルを選びます。
 
-### 🪟 Windows
+#### 🪟 Windows
 
 **通常版（インストーラ）** — おすすめ
 
@@ -53,7 +80,7 @@
 
 > 💡 表示される警告はウイルスではなく、安全のための署名（コード署名）を省いた配布のため出ます。
 
-### 🍎 macOS
+#### 🍎 macOS
 
 1. `fc-downloader-x.x.x-universal.dmg` をダウンロードして開く。
 2. `fc-downloader` を「アプリケーション」フォルダにドラッグ。
@@ -61,24 +88,28 @@
 
 > 新しいバージョンが公開されると、起動時にアプリ上部でお知らせします（ダウンロードは手動です）。
 
-### 📱 iPhone（任意）
+### iPhone 版（任意）
 
-<p><a href="https://apps.apple.com/app/fc-downloader/id6841430901"><img src="site/app-store/badge-ja.svg" alt="App Store からダウンロード" width="131"></a></p>
+iPhone 版は [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で入手可能です（無料・iOS 18 以降）。
+PC でこのページを見ているときは、iPhone のカメラでこの QR コードを読み取ると App Store のページが開きます。
 
 <p><img src="site/app-store/qr.svg" alt="App Store の fc-downloader のページを開く QR コード" width="128"></p>
 
-無料・iOS 18 以降。PC でこのページを見ているときは、iPhone のカメラで QR コードを読み取ると App Store のページが開きます。
-
-iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使うアプリです。iPhone 版だけでは使えません。
-PC 版を入れたうえで、下の「4. スマホから使う」の手順で iPhone を登録してください。
+iPhone 版は、PC で動いている fc-downloader に Tailscale でつないで使うアプリで、iPhone 版だけでは使えません。
+PC 版を入れてから、「[5. iPhone から使う](#5-iphone-から使う任意)」の手順で iPhone を登録してください。
 
 ---
 
 ## 使い方
 
-#### 1. ログインして、ダウンロード
+### 1. ログインする
 
-左のメニューからサイトを選び、いつも通りログイン。支援先とファイルの種類を選んで「ダウンロード」を押すだけ。
+左のメニューからサイトを選び、アプリ内のブラウザでいつも通りログインします。
+ログインできないときは「[困ったとき](#困ったとき)」を見てください。
+
+### 2. ダウンロードする
+
+支援先とファイルの種類を選んで「ダウンロード」を押すだけ。
 進み具合・速度・残り時間に加えて、**「いま何をしているか」**もリアルタイムで表示されます。
 
 <p align="center">
@@ -87,10 +118,8 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 
 - **期間**: 「すべて」「直近 N 日」「期間指定」「前回以降」（クリエイターごとに、前回最後まで完了したダウンロード以降の投稿だけ）から選べます。
 - **一覧にないクリエイター**（Patreon）: そのクリエイターのページを開いて「表示中のクリエイターを追加」で一覧に加えられます。
-- **ログインできないとき**（Fantia・pixiv FANBOX・Patreon）: 設定 →「アカウント / Cookie」→「Cookie を貼り付け」から、
-  通常のブラウザでログインした Cookie の値を貼り付けてログインできます（値はそのサイトのログイン情報としてだけ保存されます）。
 
-#### 2. ライブラリで見る
+### 3. ライブラリで見る
 
 ダウンロードしたものは「ライブラリ」に並びます。サムネイルから開いて、画像・動画・音声をそのまま閲覧できます。
 気に入った投稿はお気に入りに登録できます。zip は「解凍」（パスワードは投稿ごとに記憶）、PSD は「PSDを開く」で
@@ -98,7 +127,7 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 
 「グリッド／リスト」の隣にある画像ボタンで、絞り込んだ投稿内の画像と動画をまとめて表示できます。開くと左右キーで投稿をまたいで切り替えられ（動画はその場で再生）、Esc で閉じると一覧の絞り込みとスクロール位置を維持します。ダウンロード中に開いていても、新しく保存された投稿が追加されるだけで表示はリセットされません。
 
-#### 3. 設定・自動化
+### 4. 設定・自動化
 
 設定画面では、使わないサイトを隠したり、**全サイト一括ダウンロード**や**毎日の自動ダウンロード**、
 **PC 起動時の自動立ち上げ**、**保存フォルダ名のパターン**、**表示言語**なども設定できます。
@@ -106,32 +135,41 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 **閉じてもトレイに常駐** をオンにすると、ウィンドウを閉じてもアプリはタスクトレイに残り、ダウンロードや毎日の自動ダウンロードを続けます。
 ウィンドウはトレイのアイコンから開き直せます。アプリを終了するときは、トレイのメニューから「終了」を選んでください。
 
-> 保存先は最初は「ドキュメント / fc-downloader」です（設定で変更できます）。
+### 5. iPhone から使う（任意）
 
-#### 4. スマホから使う（Tailscale・任意）
-
-[Tailscale](https://tailscale.com/) でつないだ自分のスマホから、ライブラリの閲覧とダウンロードの開始・停止ができます。お気に入りは PC とスマホで共有されます。スマホのアプリを開いている間は、ダウンロードが終わると通知で知らせます。
-初期状態ではオフで、インターネットには公開しません。スマホのアプリは、iPhone 版が [App Store](https://apps.apple.com/app/fc-downloader/id6841430901) で入手可能です。
+[Tailscale](https://tailscale.com/) でつないだ自分の iPhone から、ライブラリの閲覧とダウンロードの開始・停止ができます。お気に入りは PC と iPhone で共有されます。iPhone のアプリを開いている間は、ダウンロードが終わると通知で知らせます。
+初期状態ではオフで、インターネットには公開しません。
 
 1. iPhone に [fc-downloader](https://apps.apple.com/app/fc-downloader/id6841430901) と [Tailscale](https://apps.apple.com/app/tailscale/id1470499037) を入れ、Tailscale にログインします（PC に Tailscale を入れる必要はありません）。
-2. 設定の「スマホから使う（Tailscale）」で **リモート接続を有効にする** をオンにします。
-3. **ブラウザで承認** を押し、開いたページでスマホと同じアカウントにログインして、端末「fc-downloader」の追加を承認します。
+2. PC の設定の「スマホから使う（Tailscale）」で **リモート接続を有効にする** をオンにします。
+3. **ブラウザで承認** を押し、開いたページで iPhone と同じアカウントにログインして、端末「fc-downloader」の追加を承認します。
    「MagicDNS と HTTPS 証明書を有効にしてください」と出たら、**管理画面を開く** から DNS ページで有効にします。
 4. **端末を登録** を押すと QR が表示されます。iPhone の fc-downloader で **QR を読み取る** を押すか、iPhone のカメラで読み取ると登録されます（QR は 5 分間、一度だけ使えます）。
 
 > HTTPS 証明書を取ると、端末名「fc-downloader」が公開の証明書記録に載ります。
-> 使わなくなったスマホは「登録を解除」で、アプリ自体は「Tailscale から切断」で接続できなくなります。
+> 使わなくなった iPhone は「登録を解除」で、アプリ自体は「Tailscale から切断」で接続できなくなります。
 
 ---
 
-## 対応サイト
+## 困ったとき
 
-| サイト | 状況 |
-| --- | --- |
-| pixiv FANBOX | ✅ 利用できます |
-| Fantia | ✅ 利用できます（購入済みのショップ商品を含む） |
-| ci-en | ✅ 利用できます |
-| Patreon | ⚠️ ログインと支援先一覧（有料・無料メンバーシップ）は利用できます。投稿の取得は、有料で支援中のアカウントでの確認がまだです |
+**アプリ内でログインできない**（Fantia・pixiv FANBOX・Patreon）<br>
+設定 →「アカウント / Cookie」→「Cookie を貼り付け」から、通常のブラウザでログインした Cookie の値を貼り付けてログインできます。
+値はそのサイトのログイン情報としてだけ保存されます。
+
+**iPhone からつながらない**<br>
+iPhone の Tailscale がオンか、PC の電源が入っていてスリープしていないか、PC で fc-downloader が起動しているかを確かめてください
+（「閉じてもトレイに常駐」をオンにすると、ウィンドウを閉じても使えます）。
+ほかの確認点は [iPhone 版のサポートページ](https://ryoctrl.github.io/fc-downloader/ios/support.html)にあります。
+
+**保存先を変えたい**<br>
+保存先は最初は「ドキュメント / fc-downloader」です。設定で変更できます。
+
+**表示言語を変えたい**<br>
+設定 →「一般」→「言語」で、日本語・English・简体中文を切り替えられます。
+
+不具合やご要望は [GitHub の Issues](https://github.com/ryoctrl/fc-downloader/issues) にお寄せください
+（公開の場所です。個人の情報、アカウント、作品の名前などは書かないでください）。
 
 ---
 
@@ -162,6 +200,9 @@ PC 版を入れたうえで、下の「4. スマホから使う」の手順で i
 
 ---
 
-<sub>開発への参加方法は [CONTRIBUTING.md](CONTRIBUTING.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) を参照してください。開発者向けの情報（セットアップ・設計）は [CLAUDE.md](CLAUDE.md) と [docs/](docs/) にあります。
-README の画面はモックデータで、[`scripts/gen-mock-screenshots.cjs`](scripts/gen-mock-screenshots.cjs) で生成しています。
-Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。</sub>
+<sub>
+iPhone 版: <a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">サポート</a> ・ <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">プライバシーポリシー</a><br>
+開発への参加方法は <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>、脆弱性の報告は <a href="SECURITY.md">SECURITY.md</a> を参照してください。開発者向けの情報（セットアップ・設計）は <a href="CLAUDE.md">CLAUDE.md</a> と <a href="docs/">docs/</a> にあります。<br>
+README の画面はモックデータで、<a href="scripts/gen-mock-screenshots.cjs"><code>scripts/gen-mock-screenshots.cjs</code></a> で生成しています。<br>
+Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。
+</sub>
