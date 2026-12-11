@@ -14,8 +14,32 @@ const SERVICES: DesignService[] = [
   { id: 'cien', name: 'ci-en', mark: 'C', hue: 150, note: 'ci-en.net' }
 ]
 
-export const fmtSize = (mb: number): string =>
-  mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB'
+/* Binary units, with the decimals each one shows. */
+const SIZE_UNITS: [unit: string, digits: number][] = [
+  ['KB', 0],
+  ['MB', 0],
+  ['GB', 1],
+  ['TB', 2]
+]
+
+/**
+ * Human-readable size from MB: "205 KB", "29 MB", "48.5 GB", "1.23 TB".
+ * A unit is used only while its rounded value stays below 1024, so 1023.6 MB
+ * reads "1.0 GB" rather than "1024 MB".
+ */
+export function fmtSize(mb: number): string {
+  if (!(mb > 0)) return '0 MB'
+  let v = mb * 1024
+  for (let i = 0; ; i++) {
+    const [unit, digits] = SIZE_UNITS[i]
+    const s = v.toFixed(digits)
+    if (Number(s) < 1024 || i === SIZE_UNITS.length - 1) return `${s} ${unit}`
+    v /= 1024
+  }
+}
+
+/** Count with thousands separators: 17854 -> "17,854". */
+export const fmtCount = (n: number): string => n.toLocaleString('en-US')
 
 export const FC = {
   SERVICES,

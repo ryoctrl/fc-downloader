@@ -11,8 +11,8 @@ import {
 } from 'react'
 import { THUMBNAIL_WIDTH } from '@shared/constants'
 import type { Dict, TreeNode, ViewMode } from '../design/types'
-import { FC, fmtSize } from '../design/data'
-import { libraryTotals, type ViewPost } from '../design/library'
+import { FC, fmtCount, fmtSize } from '../design/data'
+import { libraryTotals, treeColumnWidths, type ViewPost } from '../design/library'
 import { Icon } from '../design/icons'
 import { FilterChip, ServiceMark, StatusBadge, Thumb } from '../design/primitives'
 import { useApp } from '../design/context'
@@ -25,7 +25,9 @@ function uniq<T>(xs: T[]): T[] {
 /* Resizable tree sidebar: width persisted locally; drag the right edge,
    double-click it to reset. */
 const TREE_WIDTH_KEY = 'fc_library_tree_width'
-const TREE_WIDTH_DEFAULT = 246
+// Wide enough that a month row's label still shows next to the count and size
+// columns, which every row now has.
+const TREE_WIDTH_DEFAULT = 300
 const TREE_WIDTH_MIN = 170
 const TREE_WIDTH_MAX = 480
 
@@ -63,6 +65,7 @@ function TreeRow({
   sub,
   count,
   size,
+  cols,
   title,
   open,
   onToggle,
@@ -76,9 +79,11 @@ function TreeRow({
   label: string
   /** Small muted second line under the label (e.g. a service's last sync). */
   sub?: string
-  count?: number
-  /** Total downloaded size for this node, in MB (shown next to the count). */
-  size?: number
+  count: number
+  /** Total downloaded size for this node, in MB (shown after the count). */
+  size: number
+  /** Count / size column widths shared by every row (treeColumnWidths). */
+  cols: { countCh: number; sizeCh: number }
   /** Native tooltip (e.g. a service's last-sync time). */
   title?: string
   open?: boolean
@@ -87,6 +92,7 @@ function TreeRow({
   selected?: boolean
   expandable?: boolean
 }) {
+  const L = useApp().L
   return (
     <div
       onClick={onSelect}
@@ -145,31 +151,28 @@ function TreeRow({
           </span>
         )}
       </span>
-      {(count != null || size != null) && (
-        <span
-          style={{
-            display: 'flex',
-            fontSize: 10.5,
-            fontFamily: 'var(--mono)',
-            color: 'var(--text-3)',
-            flexShrink: 0,
-            fontVariantNumeric: 'tabular-nums'
-          }}
-        >
-          {/* Fixed-width, right-aligned columns so counts stay vertically
-              aligned regardless of how wide the size string next to them is. */}
-          {count != null && (
-            <span style={{ minWidth: size != null ? '4ch' : undefined, textAlign: 'right' }}>
-              {count}
-            </span>
-          )}
-          {size != null && (
-            // 7ch fits the widest normal value ("1023 MB"); larger strings
-            // simply extend, and they're the widest column anyway.
-            <span style={{ minWidth: '7ch', textAlign: 'right', opacity: 0.9 }}>{fmtSize(size)}</span>
-          )}
+      {/* Two right-aligned columns, sized for the widest value in the whole
+          tree and kept apart by a gap, so every row's count and size line up
+          and never read as one number. */}
+      <span
+        title={`${fmtCount(count)} ${L.postsUnit} · ${fmtSize(size)}`}
+        style={{
+          display: 'flex',
+          gap: 10,
+          fontSize: 10.5,
+          fontFamily: 'var(--mono)',
+          flexShrink: 0,
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        <span style={{ minWidth: `${cols.countCh}ch`, textAlign: 'right', color: 'var(--text-2)' }}>
+          {fmtCount(count)}
         </span>
-      )}
+        <span style={{ minWidth: `${cols.sizeCh}ch`, textAlign: 'right', color: 'var(--text-3)' }}>
+          {fmtSize(size)}
+        </span>
+      </span>
     </div>
   )
 }
@@ -224,6 +227,8 @@ function LibraryTree({
     a.month === b.month
 
   const totals = libraryTotals(posts)
+  const cols = useMemo(() => treeColumnWidths(posts), [posts])
+  const sumMB = (ps: ViewPost[]): number => ps.reduce((s, p) => s + p.sizeMB, 0)
   const services = FC.SERVICES.filter((svc) => posts.some((p) => p.service === svc.id))
   const lastSync = app.state.lastSync
 
@@ -267,7 +272,7 @@ function LibraryTree({
       <div style={{ padding: '16px 16px 10px' }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{L.library}</div>
         <div style={{ fontSize: 11.5, color: 'var(--text-3)', fontFamily: 'var(--mono)', marginTop: 2 }}>
-          {totals.posts} {L.postsUnit} · {fmtSize(totals.sizeMB)}
+          {fmtCount(totals.posts)} {L.postsUnit} · {fmtSize(totals.sizeMB)}
         </div>
       </div>
       <div style={{ flex: 1, overflow: 'auto', padding: '0 8px 14px' }}>
@@ -276,6 +281,8 @@ function LibraryTree({
           icon="library"
           label={L.allPosts}
           count={totals.posts}
+          size={totals.sizeMB}
+          cols={cols}
           selected={node.kind === 'all'}
           expandable={false}
           onSelect={() => setNode({ kind: 'all' })}
@@ -293,7 +300,8 @@ function LibraryTree({
                 label={svc.name}
                 sub={lastSync[svc.id] ? fmtSyncTime(lastSync[svc.id]) : undefined}
                 count={sPosts.length}
-                size={sPosts.reduce((s, p) => s + p.sizeMB, 0)}
+                size={sumMB(sPosts)}
+                cols={cols}
                 title={lastSync[svc.id] ? `${L.lastSync}: ${fmtSyncTime(lastSync[svc.id])}` : undefined}
                 expandable
                 open={sopen}
@@ -316,7 +324,8 @@ function LibraryTree({
                         mark={<CreatorAvatar iconUrl={crIcon} />}
                         label={crName === cr ? cr : `${crName} (${cr})`}
                         count={cPosts.length}
-                        size={cPosts.reduce((s, p) => s + p.sizeMB, 0)}
+                        size={sumMB(cPosts)}
+                        cols={cols}
                         expandable
                         open={copen}
                         onToggle={() => toggle(ck)}
@@ -336,6 +345,8 @@ function LibraryTree({
                                 icon="folder"
                                 label={String(yr)}
                                 count={yPosts.length}
+                                size={sumMB(yPosts)}
+                                cols={cols}
                                 expandable
                                 open={yopen}
                                 onToggle={() => toggle(yk)}
@@ -345,26 +356,37 @@ function LibraryTree({
                                 }
                               />
                               {yopen &&
-                                months.map((mo) => (
-                                  <TreeRow
-                                    key={mo}
-                                    depth={3}
-                                    icon="folder"
-                                    label={String(mo).padStart(2, '0') + ' ' + L.month}
-                                    count={yPosts.filter((p) => p.month === mo).length}
-                                    expandable={false}
-                                    selected={same(node, {
-                                      kind: 'month',
-                                      service: svc.id,
-                                      creator: cr,
-                                      year: yr,
-                                      month: mo
-                                    })}
-                                    onSelect={() =>
-                                      setNode({ kind: 'month', service: svc.id, creator: cr, year: yr, month: mo })
-                                    }
-                                  />
-                                ))}
+                                months.map((mo) => {
+                                  const mPosts = yPosts.filter((p) => p.month === mo)
+                                  return (
+                                    <TreeRow
+                                      key={mo}
+                                      depth={3}
+                                      icon="folder"
+                                      label={String(mo).padStart(2, '0') + ' ' + L.month}
+                                      count={mPosts.length}
+                                      size={sumMB(mPosts)}
+                                      cols={cols}
+                                      expandable={false}
+                                      selected={same(node, {
+                                        kind: 'month',
+                                        service: svc.id,
+                                        creator: cr,
+                                        year: yr,
+                                        month: mo
+                                      })}
+                                      onSelect={() =>
+                                        setNode({
+                                          kind: 'month',
+                                          service: svc.id,
+                                          creator: cr,
+                                          year: yr,
+                                          month: mo
+                                        })
+                                      }
+                                    />
+                                  )
+                                })}
                             </div>
                           )
                         })}
@@ -689,6 +711,7 @@ export function LibraryScreen() {
       sortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
     )
   }, [allPosts, node, status, type, q, sortDesc])
+  const shownSizeMB = useMemo(() => posts.reduce((s, p) => s + p.sizeMB, 0), [posts])
 
   // Incremental rendering: only mount a window of cards/rows and grow it as the
   // user scrolls, so "All posts" with thousands of items stays responsive.
@@ -733,8 +756,16 @@ export function LibraryScreen() {
                   </span>
                 </Fragment>
               ))}
-              <span style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'var(--mono)', marginLeft: 4 }}>
-                · {posts.length}
+              <span
+                style={{
+                  fontSize: 12,
+                  color: 'var(--text-3)',
+                  fontFamily: 'var(--mono)',
+                  marginLeft: 4,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                · {fmtCount(posts.length)} {L.postsUnit} · {fmtSize(shownSizeMB)}
               </span>
             </div>
             <div
