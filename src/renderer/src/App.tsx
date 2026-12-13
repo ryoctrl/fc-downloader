@@ -36,6 +36,7 @@ import { FavoritesScreen } from './screens/FavoritesScreen'
 import { PostDetail } from './screens/PostDetail'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { isPeriodPrefIncomplete, periodRangeFromPref } from '@shared/period'
+import type { DownloadPrefsState } from '@shared/downloadPrefs'
 
 const PREFS_KEY = 'fc_prefs'
 const LEGACY_FAVS_KEY = 'fc_favs'
@@ -68,6 +69,17 @@ type NewCache = Record<string, NewCacheEntry>
 const DEFAULT_SCHEDULE: ScheduleConfig = { enabled: false, time: '03:00' }
 
 const DEFAULT_DL_PREFS: DownloadPrefs = { image: true, video: true, file: true, skipDup: true }
+
+/** A value the window kept in localStorage before it moved to the PC, as
+ *  stored (the PC checks it), or null. */
+function loadLegacy(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
 
 /** Favorites the desktop kept in localStorage before they moved to the PC
  *  (favorites.json, shared with the phone): moved over once, then removed. */
@@ -252,6 +264,44 @@ export function App() {
   const [creatorSel, setCreatorSelState] = useState<Record<string, string[]>>(() =>
     loadJson(CREATOR_SEL_KEY, {})
   )
+  const creatorSelRef = useRef(creatorSel)
+  creatorSelRef.current = creatorSel
+  // The download form's choices live on the PC (download-prefs.json, shared
+  // with the phone). The window's old local copy is moved over once (the PC
+  // ignores it after that) and shown until the PC's arrive. Scheduled runs
+  // wait for them, so they never start with the defaults by mistake.
+  const [prefsLoaded, setPrefsLoaded] = useState(false)
+  const prefsLoadedRef = useRef(false)
+  prefsLoadedRef.current = prefsLoaded
+  useEffect(() => {
+    let alive = true
+    const apply = (state: DownloadPrefsState): void => {
+      setDownloadPrefsState(state.prefs)
+      setCreatorSelState(state.creatorSel as Record<string, string[]>)
+    }
+    bridge
+      .importDownloadPrefs(loadLegacy(DL_PREFS_KEY), loadLegacy(CREATOR_SEL_KEY))
+      .then((state) => {
+        if (!state) return // no backend (browser preview): keep the local copy
+        try {
+          localStorage.removeItem(DL_PREFS_KEY)
+          localStorage.removeItem(CREATOR_SEL_KEY)
+        } catch {
+          /* ignore */
+        }
+        if (alive) apply(state)
+      })
+      .catch((err) => console.error('[downloadPrefs] load failed', err))
+      .finally(() => {
+        if (alive) setPrefsLoaded(true)
+      })
+    // Changes made on the phone (and echoes of our own).
+    const off = bridge.onDownloadPrefsChanged(apply)
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
   const [enabledServices, setEnabledServicesState] = useState<Record<string, boolean>>(() =>
     loadJson(ENABLED_KEY, {})
   )
@@ -466,6 +516,8 @@ export function App() {
   // once per day, catching up if the app was opened after the scheduled time.
   const runScheduledIfDue = useCallback((): void => {
     if (!isScheduleDue(scheduleRef.current, lastRunRef.current, new Date())) return
+    // The run uses the download form's choices: wait for the PC's.
+    if (!prefsLoadedRef.current) return
     // Wait until EVERY enabled service's login state has settled (defined as
     // true/false, not still-loading `undefined`). Auth checks resolve at
     // different speeds — Fantia's is a fast API call, FANBOX needs two, ci-en
@@ -505,7 +557,15 @@ export function App() {
   // and not skipped because auth was still loading on the first tick).
   useEffect(() => {
     runScheduledIfDue()
-  }, [logins, enabledServices, schedule, runScheduledIfDue])
+  }, [logins, enabledServices, schedule, prefsLoaded, runScheduledIfDue])
+
+  // Check exactly these creators of a service: shown at once, saved on the PC.
+  const setCreatorSel = (serviceId: ServiceId, ids: string[]): void => {
+    setCreatorSelState((s) => ({ ...s, [serviceId]: ids }))
+    bridge
+      .setCreatorSel(serviceId, ids)
+      .catch((err) => console.error('[downloadPrefs] save failed', err))
+  }
 
   const setConcurrency = (n: number): void => {
     setConcurrencyState(n)
@@ -665,17 +725,8 @@ export function App() {
         /* best-effort cache */
       }
       // Select it: an explicit selection doesn't include new ids on its own.
-      setCreatorSelState((s) => {
-        const cur = s[id]
-        if (!cur || cur.includes(added.creatorId)) return s
-        const next = { ...s, [id]: [...cur, added.creatorId] }
-        try {
-          localStorage.setItem(CREATOR_SEL_KEY, JSON.stringify(next))
-        } catch {
-          /* ignore */
-        }
-        return next
-      })
+      const cur = creatorSelRef.current[id]
+      if (cur && !cur.includes(added.creatorId)) setCreatorSel(id, [...cur, added.creatorId])
       return res
     },
     removeCreator: (id, creatorId) => {
@@ -757,26 +808,14 @@ export function App() {
         void bridge.updateSettings({ downloadRoot: dir })
       })
     },
-    setDownloadPrefs: (patch) =>
-      setDownloadPrefsState((p) => {
-        const next = { ...p, ...patch }
-        try {
-          localStorage.setItem(DL_PREFS_KEY, JSON.stringify(next))
-        } catch {
-          /* ignore */
-        }
-        return next
-      }),
-    setCreatorSel: (serviceId, ids) =>
-      setCreatorSelState((s) => {
-        const next = { ...s, [serviceId]: ids }
-        try {
-          localStorage.setItem(CREATOR_SEL_KEY, JSON.stringify(next))
-        } catch {
-          /* ignore */
-        }
-        return next
-      }),
+    // Shown at once; the PC saves them and echoes the result (also to the phone).
+    setDownloadPrefs: (patch) => {
+      setDownloadPrefsState((p) => ({ ...p, ...patch }))
+      bridge
+        .setDownloadPrefs(patch)
+        .catch((err) => console.error('[downloadPrefs] save failed', err))
+    },
+    setCreatorSel,
     setServiceEnabled: (serviceId, enabled) =>
       setEnabledServicesState((s) => {
         const next = { ...s, [serviceId]: enabled }

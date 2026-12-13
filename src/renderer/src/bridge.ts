@@ -25,6 +25,7 @@ import type {
   ViewerNode
 } from '@shared/types'
 import type { RemoteDeviceInfo, RemotePairing, RemoteStatus } from '@shared/remote'
+import type { DownloadPrefs, DownloadPrefsState } from '@shared/downloadPrefs'
 
 const api: RendererApi | undefined =
   typeof window !== 'undefined' ? (window as unknown as { api?: RendererApi }).api : undefined
@@ -114,6 +115,16 @@ export const bridge = {
     api?.['favorites:import'](keys) ?? Promise.resolve(null),
   onFavoritesChanged: (cb: (keys: string[]) => void): (() => void) =>
     api ? api.on('favorites:changed', cb) : noop,
+  // the download form's choices (kept on the PC, shared with the phone). Null
+  // without a backend.
+  importDownloadPrefs: (prefs: unknown, creatorSel: unknown): Promise<DownloadPrefsState | null> =>
+    api?.['downloadPrefs:import'](prefs, creatorSel) ?? Promise.resolve(null),
+  setDownloadPrefs: (patch: Partial<DownloadPrefs>): Promise<DownloadPrefsState | null> =>
+    api?.['downloadPrefs:set'](patch) ?? Promise.resolve(null),
+  setCreatorSel: (serviceId: ServiceId, creatorIds: string[]): Promise<DownloadPrefsState | null> =>
+    api?.['downloadPrefs:setCreators'](serviceId, creatorIds) ?? Promise.resolve(null),
+  onDownloadPrefsChanged: (cb: (state: DownloadPrefsState) => void): (() => void) =>
+    api ? api.on('downloadPrefs:changed', cb) : noop,
   deletePostFile: (dirPath: string, fileName: string): Promise<boolean> =>
     api?.['posts:deleteFile'](dirPath, fileName) ?? Promise.resolve(false),
   backfillAvatars: (): Promise<number> =>

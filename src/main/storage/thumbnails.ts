@@ -8,13 +8,33 @@
  * cache the small JPEGs on disk, so each thumbnail is generated at most once and
  * served instantly thereafter. Full-resolution images are only loaded in the
  * detail lightbox.
+ *
+ * A video's thumbnail is a still from the OS's own thumbnailer (Windows Shell,
+ * macOS Quick Look) via `nativeImage.createThumbnailFromPath`, for the phone
+ * app (the desktop window shows its own frame with a <video>). Linux has none.
  */
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, nativeImage } from 'electron'
+import { app, nativeImage, type NativeImage } from 'electron'
+import { kindForName } from './files'
 
 const MAX_WIDTH = 1024
+
+/** Whether this OS can make a still from a video (see the header). */
+export const VIDEO_THUMBNAILS = process.platform === 'win32' || process.platform === 'darwin'
+
+/** A still from a video, or null where the OS has none for the file. */
+async function videoStill(absPath: string, width: number): Promise<NativeImage | null> {
+  if (!VIDEO_THUMBNAILS) return null
+  try {
+    // Windows scales to the width; macOS fits the image within this box.
+    return await nativeImage.createThumbnailFromPath(absPath, { width, height: width })
+  } catch {
+    return null
+  }
+}
+
 let cacheDir = ''
 
 function dir(): string {
@@ -23,9 +43,10 @@ function dir(): string {
 }
 
 /**
- * Return a downscaled JPEG (width px) of the image at `absPath`, generating and
- * caching it on first request. Returns null if the file is missing or not a
- * decodable image (caller should fall back to serving the original).
+ * Return a downscaled JPEG (width px) of the image at `absPath` (for a video, a
+ * still from it), generating and caching it on first request. Returns null if
+ * the file is missing or not a decodable image or video (for an image the
+ * caller should fall back to serving the original).
  */
 export async function getThumbnail(absPath: string, width: number): Promise<Buffer | null> {
   const w = Math.max(16, Math.min(MAX_WIDTH, Math.floor(width)))
@@ -39,8 +60,11 @@ export async function getThumbnail(absPath: string, width: number): Promise<Buff
   if (cached) return cached
 
   // nativeImage.createFromPath decodes via Chromium; empty => not an image.
-  const img = nativeImage.createFromPath(absPath)
-  if (img.isEmpty()) return null
+  const img =
+    kindForName(absPath) === 'video'
+      ? await videoStill(absPath, w)
+      : nativeImage.createFromPath(absPath)
+  if (!img || img.isEmpty()) return null
   const { width: ow } = img.getSize()
   // Don't upscale: a small original is already a fine "thumbnail".
   const resized = ow > w ? img.resize({ width: w, quality: 'good' }) : img

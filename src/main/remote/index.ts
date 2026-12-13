@@ -12,7 +12,7 @@ import { emitMainEvent } from '@main/ipc/events'
 import type { MainApi } from '@main/ipc/handlers'
 import { getSettings } from '@main/storage/settings'
 import { serveDownloadedFile } from '@main/storage/serve-file'
-import { getThumbnail } from '@main/storage/thumbnails'
+import { getThumbnail, VIDEO_THUMBNAILS } from '@main/storage/thumbnails'
 import {
   buildPairLink,
   isValidRemotePort,
@@ -180,7 +180,8 @@ export function syncRemoteServer(): Promise<RemoteStatus> {
           const owner = c.tailscale.get().owner
           return !owner || owner.toLowerCase() === login.toLowerCase()
         },
-        version: app.getVersion()
+        version: app.getVersion(),
+        features: ['downloadPrefs', ...(VIDEO_THUMBNAILS ? ['videoThumbnails'] : [])]
       })
       server.on('close', () => snapshot.dispose())
       try {

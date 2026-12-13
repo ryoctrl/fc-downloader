@@ -31,6 +31,8 @@ import { normalizeSessionValue, sessionCookieSpec } from '@shared/sessionCookie'
 import { getSettings, updateSettings } from '@main/storage/settings'
 import { buildViewerTree } from '@main/storage/viewer'
 import { getFavorites } from '@main/storage/favorites'
+import { getDownloadPrefs } from '@main/storage/downloadPrefs'
+import { isServiceId, parseCreatorIds, parsePrefsPatch } from '@shared/downloadPrefs'
 import {
   creatorsMissingIcon,
   listPosts,
@@ -424,6 +426,28 @@ export function createMainApi(getWindow: () => BrowserWindow | null): MainApi {
     const after = getFavorites().merge(Array.isArray(keys) ? keys : [])
     if (after.length !== before) emitMainEvent('favorites:changed', after)
     return after
+  })
+
+  // The download form's choices live on the PC too, for the same reason.
+  handle('downloadPrefs:get', async () => getDownloadPrefs().get())
+  handle('downloadPrefs:set', async (patch) => {
+    const valid = parsePrefsPatch(patch)
+    if (!valid) throw new Error('invalid download prefs')
+    const state = getDownloadPrefs().setPrefs(valid)
+    emitMainEvent('downloadPrefs:changed', state)
+    return state
+  })
+  handle('downloadPrefs:setCreators', async (serviceId, creatorIds) => {
+    const ids = parseCreatorIds(creatorIds)
+    if (!isServiceId(serviceId) || !ids) throw new Error('invalid creator selection')
+    const state = getDownloadPrefs().setCreators(serviceId, ids)
+    emitMainEvent('downloadPrefs:changed', state)
+    return state
+  })
+  handle('downloadPrefs:import', async (prefs, creatorSel) => {
+    const { imported, state } = getDownloadPrefs().importLegacy(prefs, creatorSel)
+    if (imported) emitMainEvent('downloadPrefs:changed', state)
+    return state
   })
 
   handle('library:reconcile', async () => reconcileWithDisk())

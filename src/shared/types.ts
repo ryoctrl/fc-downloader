@@ -279,6 +279,10 @@ export interface LibraryPost {
    * after which `coverUrl` is populated on subsequent listings.
    */
   psdCoverSource?: string
+  /** fcfile:// URL of the post's first video, set only when it has no cover
+   *  image. Request it with `?w=` for a still (the phone app's cover, where
+   *  the PC's OS can make one); never load it as an image without `?w=`. */
+  videoCoverUrl?: string
   /** Whether the post's in-scope files are all downloaded. */
   completed: boolean
 }

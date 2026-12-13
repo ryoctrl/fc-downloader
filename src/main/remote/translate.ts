@@ -8,6 +8,7 @@ import type { MainApi } from '@main/ipc/handlers'
 import { REMOTE_CHANNELS, type RemoteChannel } from '@shared/remote'
 import { isSafeCreatorId } from '@shared/creatorUrl'
 import { isFavoriteKey } from '@shared/favorites'
+import { parseCreatorIds, parsePrefsPatch } from '@shared/downloadPrefs'
 import type { DownloadOptions, PostFileKind, ServiceId } from '@shared/types'
 import { resolveRelative, toRelative } from './paths'
 import type { MediaSigner } from './sign'
@@ -108,6 +109,7 @@ export async function prepareArgs(
     case 'posts:list':
     case 'viewer:tree':
     case 'favorites:list':
+    case 'downloadPrefs:get':
     case 'download:cancel':
     case 'download:status':
       arity(args, 0)
@@ -128,6 +130,18 @@ export async function prepareArgs(
       if (!isFavoriteKey(args[0])) throw new BadRequest('invalid favorite key')
       if (typeof args[1] !== 'boolean') throw new BadRequest('invalid on')
       return [args[0], args[1]]
+    case 'downloadPrefs:set': {
+      arity(args, 1)
+      const patch = parsePrefsPatch(args[0])
+      if (!patch) throw new BadRequest('invalid prefs')
+      return [patch]
+    }
+    case 'downloadPrefs:setCreators': {
+      arity(args, 2)
+      const ids = parseCreatorIds(args[1])
+      if (!ids) throw new BadRequest('invalid creatorIds')
+      return [serviceId(args[0]), ids]
+    }
     case 'download:start':
       arity(args, 2)
       return [serviceId(args[0]), sanitizeDownloadOptions(args[1])]

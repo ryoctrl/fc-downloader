@@ -1,6 +1,7 @@
 /**
  * Serve one downloaded file as a web `Response`: Range requests (video/audio
- * seek), a downscaled JPEG for `?w=N` image thumbnails, long private caching.
+ * seek), a downscaled JPEG for `?w=N` (an image's thumbnail, or a still from a
+ * video where the OS can make one), long private caching.
  * Shared by the `fcfile://` protocol (app window) and the remote HTTP API. The
  * caller has already resolved `full` to a path inside the download root.
  * No Electron imports — the thumbnail generator is passed in.
@@ -39,9 +40,11 @@ export async function serveDownloadedFile(
   thumbWidth: number,
   getThumbnail: ThumbnailFn
 ): Promise<Response> {
-  // Thumbnail request (?w=N) for an image: serve a downscaled JPEG instead of
-  // the full-resolution original (huge originals otherwise jank the library).
-  if (thumbWidth > 0 && kindForName(full) === 'image') {
+  // Thumbnail request (?w=N): serve a downscaled JPEG instead of the
+  // full-resolution original (huge originals otherwise jank the library), or a
+  // still from a video.
+  const kind = thumbWidth > 0 ? kindForName(full) : null
+  if (kind === 'image' || kind === 'video') {
     const buf = await getThumbnail(full, thumbWidth)
     if (buf) {
       return new Response(new Uint8Array(buf), {
@@ -53,7 +56,9 @@ export async function serveDownloadedFile(
         }
       })
     }
-    // fall through to serving the original on generation failure
+    // A video has no small stand-in: never send the whole file to an image.
+    if (kind === 'video') return new Response('No thumbnail', { status: 404 })
+    // An image falls through to serving the original on generation failure.
   }
 
   let size: number

@@ -27,6 +27,10 @@ let owner: string | null = null
 const pairing = new PairingCodes()
 const calls: { channel: string; args: unknown[] }[] = []
 const signer = createMediaSigner(undefined, () => clock)
+const PREFS_STATE = {
+  prefs: { image: true, video: false, file: true, skipDup: true },
+  creatorSel: { fanbox: ['creator-1'] }
+}
 
 function fakeApi(): RemoteApi {
   const record =
@@ -51,6 +55,9 @@ function fakeApi(): RemoteApi {
     },
     'favorites:list': record('favorites:list', ['fanbox/creator-1/post-1']),
     'favorites:set': record('favorites:set', ['fanbox/creator-1/post-1']),
+    'downloadPrefs:get': record('downloadPrefs:get', PREFS_STATE),
+    'downloadPrefs:set': record('downloadPrefs:set', PREFS_STATE),
+    'downloadPrefs:setCreators': record('downloadPrefs:setCreators', PREFS_STATE),
     'download:start': record('download:start', undefined),
     'download:cancel': record('download:cancel', undefined),
     'download:status': record('download:status', [])
@@ -89,7 +96,8 @@ beforeAll(async () => {
       return { token: t, device: device.name }
     },
     isAllowedLogin: (login) => !owner || owner.toLowerCase() === login.toLowerCase(),
-    version: '0.0.0-test'
+    version: '0.0.0-test',
+    features: ['downloadPrefs']
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -128,7 +136,8 @@ describe('authentication', () => {
     expect(await ok.json()).toEqual({
       app: 'fc-downloader',
       version: '0.0.0-test',
-      device: 'phone'
+      device: 'phone',
+      features: ['downloadPrefs']
     })
     expect(ok.headers.get('cache-control')).toBe('no-store')
   })
@@ -233,6 +242,34 @@ describe('calls', () => {
     })
     expect((await call('favorites:set', ['../x', true])).status).toBe(400)
     expect((await call('favorites:import', [['fanbox/creator-1/post-1']])).status).toBe(403)
+  })
+
+  it('reads and sets the download choices, rejecting malformed ones', async () => {
+    calls.length = 0
+    const got = await call('downloadPrefs:get', [])
+    expect(((await got.json()) as { result: unknown }).result).toEqual(PREFS_STATE)
+    const period = { mode: 'recent', days: 7, from: '', to: '' }
+    expect((await call('downloadPrefs:set', [{ video: false, period }])).status).toBe(200)
+    expect(calls.at(-1)).toEqual({ channel: 'downloadPrefs:set', args: [{ video: false, period }] })
+    expect(
+      (await call('downloadPrefs:setCreators', ['fanbox', ['creator-1', 'creator-1']])).status
+    ).toBe(200)
+    expect(calls.at(-1)).toEqual({
+      channel: 'downloadPrefs:setCreators',
+      args: ['fanbox', ['creator-1']]
+    })
+    const bad: unknown[][] = [
+      [{ video: 'no' }],
+      [{ unknownKey: true }],
+      [{ period: { mode: 'recent', days: 0, from: '', to: '' } }],
+      [{ period: { mode: 'range', days: 30, from: '2026/01/01', to: '' } }],
+      [null]
+    ]
+    for (const args of bad) expect((await call('downloadPrefs:set', args)).status).toBe(400)
+    expect((await call('downloadPrefs:setCreators', ['nope', []])).status).toBe(400)
+    expect((await call('downloadPrefs:setCreators', ['fanbox', ['../x']])).status).toBe(400)
+    expect((await call('downloadPrefs:setCreators', ['fanbox', null])).status).toBe(400)
+    expect((await call('downloadPrefs:import', [{}, {}])).status).toBe(403)
   })
 
   it('hides internal error details', async () => {

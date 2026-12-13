@@ -21,6 +21,7 @@ import type {
   UpdateInfo,
   ViewerNode
 } from './types'
+import type { DownloadPrefs, DownloadPrefsState } from './downloadPrefs'
 import type { RemoteDeviceInfo, RemotePairing, RemoteStatus } from './remote'
 
 /** Outcome of `creators:add`. `unsupported`: the service can't add creators;
@@ -108,6 +109,22 @@ export interface IpcApi {
   /** Add many at once (moving the desktop's old locally kept favorites over);
    *  returns the resulting list. */
   'favorites:import': { args: [keys: string[]]; result: string[] }
+  /** The download form's choices (file kinds, skip, period, checked creators),
+   *  kept on the PC and shared with the phone app. */
+  'downloadPrefs:get': { args: []; result: DownloadPrefsState }
+  /** Change some of the file kinds / skip / period; returns the result. */
+  'downloadPrefs:set': { args: [patch: Partial<DownloadPrefs>]; result: DownloadPrefsState }
+  /** Check exactly these creators of a service; returns the result. */
+  'downloadPrefs:setCreators': {
+    args: [serviceId: ServiceId, creatorIds: string[]]
+    result: DownloadPrefsState
+  }
+  /** Move the window's old locally kept choices over (ignored once the PC has
+   *  its own); returns the PC's choices. */
+  'downloadPrefs:import': {
+    args: [prefs: unknown, creatorSel: unknown]
+    result: DownloadPrefsState
+  }
   /** Delete a non-recorded file from a post's folder (within the download root) —
    * e.g. a PSD export the user saved. Refuses to delete recorded downloads.
    * Returns true if the file was removed. */
@@ -193,6 +210,10 @@ export const IPC_CHANNELS = [
   'favorites:list',
   'favorites:set',
   'favorites:import',
+  'downloadPrefs:get',
+  'downloadPrefs:set',
+  'downloadPrefs:setCreators',
+  'downloadPrefs:import',
   'library:backfillAvatars',
   'library:reconcile',
   'app:checkUpdate',
@@ -244,6 +265,8 @@ export interface IpcEvents {
   'creators:progress': { serviceId: ServiceId; done: number; total: number }
   /** The favorites changed (from this window or the phone): the full list. */
   'favorites:changed': string[]
+  /** The download form's choices changed (from this window or the phone). */
+  'downloadPrefs:changed': DownloadPrefsState
   /** Remote API / Tailscale device state changed (settings screen). */
   'remote:status': RemoteStatus
 }
