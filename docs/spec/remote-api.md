@@ -94,8 +94,15 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 - 200
 
 ```json
-{ "app": "fc-downloader", "version": "1.0.59", "device": "iPhone" }
+{ "app": "fc-downloader", "version": "1.0.63", "device": "iPhone", "features": ["downloadPrefs", "videoThumbnails"] }
 ```
+
+`features` はこの PC が持つ追加の機能。スマホは、ここにある機能だけを使う（無い、または `features` 自体が無い古い PC では今までどおりに動く）。
+
+| 値 | 意味 |
+|---|---|
+| `downloadPrefs` | ダウンロードの選択（`downloadPrefs:*`）をデスクトップと共有できる |
+| `videoThumbnails` | 動画のメディア URL に `?w=` を付けると静止画（JPEG）を返す。Windows と macOS の PC だけ（OS のサムネイル機能を使うため） |
 
 - 401
 
@@ -149,18 +156,38 @@ PC の fc-downloader を、スマホから Tailscale 経由で使うための HT
 | `services:checkAuth` | `serviceId` | |
 | `creators:list` | `serviceId` | |
 | `creators:checkNew` | `serviceId` | |
-| `posts:list` | なし | `dirPath` は相対パス、`coverUrl` / `creatorIconUrl` はメディア URL |
+| `posts:list` | なし | `dirPath` は相対パス、`coverUrl` / `creatorIconUrl` / `videoCoverUrl` はメディア URL。`videoCoverUrl` は画像の無い投稿の最初の動画で、`?w=` を付けて静止画として読む（`videoThumbnails` のある PC だけ。付けずに読むと動画そのものになる） |
 | `posts:files` | `dirPath`（相対） | `url` / `thumbUrl` はメディア URL |
 | `viewer:tree` | なし | `path` は相対パス |
 | `favorites:list` | なし | お気に入りの投稿キー（`serviceId/creatorId/postId`）の一覧。デスクトップと共有 |
 | `favorites:set` | `key`, `on` | `key` は 3 つ以上の空でない部分を `/` でつないだ 512 文字以内の文字列（制御文字なし）、`on` は真偽値。結果の一覧を返す |
+| `downloadPrefs:get` | なし | ダウンロードの選択 `{ prefs, creatorSel }`（下記）。デスクトップのダウンロード画面と共有し、毎日の自動ダウンロードもこれを使う |
+| `downloadPrefs:set` | `patch` | `prefs` の一部（`image` / `video` / `file` / `skipDup` は真偽値、`period` は下記の形）。知らない項目や型の違いは 400。結果を返す |
+| `downloadPrefs:setCreators` | `serviceId`, `creatorIds` | そのサービスでチェックするクリエイターを、この一覧ちょうどにする（安全な ID のみ、5000 件まで、重複は除く）。結果を返す |
 | `download:start` | `serviceId`, `options` | `options` は既知の項目だけを検証して作り直す（`creatorIds` は安全な ID のみ、`concurrency` は 1〜8 の整数、`includeKinds` は既知の種類のみ、`period` は日時文字列） |
 | `download:cancel` | なし | |
 | `download:status` | なし | |
 
-外に出さないもの: お気に入りの一括取り込み（`favorites:import`。デスクトップの旧データの移行専用）、削除（`posts:deleteFile`）、展開（`archive:*`）、設定（`settings:*`。`settings:get` は
+外に出さないもの: お気に入りとダウンロードの選択の取り込み（`favorites:import` / `downloadPrefs:import`。デスクトップの旧データの移行専用）、削除（`posts:deleteFile`）、展開（`archive:*`）、設定（`settings:*`。`settings:get` は
 zip のパスワードを含む）、クリエイターの追加と削除、ログイン情報の操作、OS のダイアログやシェルを開くもの、
 `psd:read`（大きなバイナリ。スマホはメディア URL から読む）。
+
+ダウンロードの選択（`downloadPrefs:*` の結果。`src/shared/downloadPrefs.ts`）:
+
+```json
+{
+  "prefs": {
+    "image": true, "video": true, "file": false, "skipDup": true,
+    "period": { "mode": "recent", "days": 30, "from": "", "to": "" }
+  },
+  "creatorSel": { "fanbox": ["creator-1", "creator-2"] }
+}
+```
+
+- `file` は「その他のファイルと音声」。`period` が無いときは「すべて」。
+- `period.mode` は `all`（すべて）/ `recent`（直近 `days` 日、1〜3650）/ `range`（`from`〜`to`。`YYYY-MM-DD` か空。両方空では始めない）/ `sinceSync`（クリエイターごとに前回の完了以降）。`days` / `from` / `to` は使わないモードでも保持する。
+- `creatorSel` にサービスが無いときは全員（新しいクリエイターも含む）。あるときはその一覧ちょうど（一覧に無くなった ID は無視し、新しいクリエイターはチェックしない）。デスクトップは、一度でもチェックを変えたサービスは一覧として保存する。
+- 実行の `options` は、これから作る（`period` は `range` / `recent` を開始時刻で日時に直したもの、`sinceSync` は `sinceLastSync: true`）。
 
 #### Response
 
@@ -195,7 +222,7 @@ zip のパスワードを含む）、クリエイターの追加と削除、ロ�
 
 | パラメータ名 | 型 | 必須 | 説明 |
 |---|---|---|---|
-| `w` | number | - | 画像の縮小版の幅（最大 4096）。画像以外は無視 |
+| `w` | number | - | 画像の縮小版の幅（最大 4096）。動画は、`videoThumbnails` のある PC では静止画（JPEG）を返し、作れないときは 404（動画そのものは返さない）。それ以外は無視 |
 | `Range` ヘッダー | string | - | `bytes=<開始>-<終了>`。動画の途中再生用 |
 
 #### Response

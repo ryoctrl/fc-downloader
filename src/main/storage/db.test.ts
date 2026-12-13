@@ -239,6 +239,42 @@ describe('listPosts', () => {
     expect(listPosts()[0].type).toBe('audio')
   })
 
+  it('points a post without images at its first video for a cover still', () => {
+    const post: Post = {
+      serviceId: 'fanbox',
+      creatorId: 'aotsuki',
+      postId: '300',
+      title: 'clips',
+      postedAt: '2025-06-03T00:00:00.000Z',
+      year: 2025,
+      month: 6,
+      files: [
+        { fileId: 'v', kind: 'video', name: 'v.mp4', url: 'x' },
+        { fileId: 'a', kind: 'audio', name: 'a.mp3', url: 'x' }
+      ]
+    }
+    upsertPost(post, join(dir, 'downloads', 'fanbox', 'aotsuki', '300'))
+    markFileDownloaded(post, 'a', 'a.mp3', undefined, 'audio')
+    markFileDownloaded(post, 'v', 'v.mp4', undefined, 'video')
+    expect(listPosts()[0]).toMatchObject({
+      coverUrl: undefined,
+      videoCoverUrl: 'fcfile://fc/fanbox/aotsuki/300/v.mp4'
+    })
+
+    // With an image, the image is the cover and no video cover is given.
+    markFileDownloaded(
+      { ...post, files: [...post.files, { fileId: 'i', kind: 'image', name: 'i.png', url: 'x' }] },
+      'i',
+      'i.png',
+      undefined,
+      'image'
+    )
+    expect(listPosts()[0]).toMatchObject({
+      coverUrl: 'fcfile://fc/fanbox/aotsuki/300/i.png',
+      videoCoverUrl: undefined
+    })
+  })
+
   it('uses the provided creator display name, falling back to the id', () => {
     const base: Post = {
       serviceId: 'fanbox',

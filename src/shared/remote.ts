@@ -89,10 +89,12 @@ export interface RemoteStatus {
 
 /**
  * Channels callable through the remote API (POST /api/v1/call/<channel>):
- * browsing the library, marking favorites, and starting / stopping / watching
- * downloads. Nothing that deletes files, extracts, changes settings or
- * creators, opens OS dialogs or shells, or returns secrets (`settings:get`
- * carries zip passwords) is listed. See docs/spec/remote-api.md.
+ * browsing the library, marking favorites, the download form's choices (file
+ * kinds, skip, period, checked creators: the same ones the desktop's download
+ * panel saves), and starting / stopping / watching downloads. Nothing that
+ * deletes files, extracts, changes other settings or the creators themselves,
+ * opens OS dialogs or shells, or returns secrets (`settings:get` carries zip
+ * passwords) is listed. See docs/spec/remote-api.md.
  */
 export const REMOTE_CHANNELS = [
   'services:list',
@@ -104,6 +106,9 @@ export const REMOTE_CHANNELS = [
   'viewer:tree',
   'favorites:list',
   'favorites:set',
+  'downloadPrefs:get',
+  'downloadPrefs:set',
+  'downloadPrefs:setCreators',
   'download:start',
   'download:cancel',
   'download:status'

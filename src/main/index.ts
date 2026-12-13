@@ -4,6 +4,7 @@ import { createMainApi, forwardEventsToWindow, registerIpcHandlers } from './ipc
 import { initDb, closeDb } from './storage/db'
 import { getSettings, initSettings, updateSettings } from './storage/settings'
 import { initFavorites } from './storage/favorites'
+import { initDownloadPrefs } from './storage/downloadPrefs'
 import { registerFcfileHandler, registerFcfileScheme } from './protocol/fcfile'
 import { registerFciconHandler, registerFciconScheme } from './protocol/fcicon'
 import { keepPopupInApp } from './webview/popup'
@@ -208,6 +209,7 @@ app.whenReady().then(() => {
   initDb(userData)
   initSettings(userData, defaultDownloadRoot)
   initFavorites(userData)
+  initDownloadPrefs(userData)
   registerFcfileHandler() // after settings: the handler reads the download root
   registerFciconHandler()
   const api = createMainApi(() => mainWindow)

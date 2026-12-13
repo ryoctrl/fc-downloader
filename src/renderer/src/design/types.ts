@@ -1,7 +1,7 @@
 /* fc-downloader — renderer design-layer types (ported from the design handoff) */
 import type { Creator, DownloadOptions, DownloadProgress } from '@shared/types'
 import type { ViewPost } from './library'
-import type { PeriodPref } from '@shared/period'
+import type { DownloadPrefs } from '@shared/downloadPrefs'
 import type { AddCreatorResult } from '@shared/ipc'
 
 export type ServiceId = 'fantia' | 'fanbox' | 'patreon' | 'cien'
@@ -83,16 +83,9 @@ export interface ScheduleConfig {
   time: string
 }
 
-/** Persisted, cross-service download-form selections (restored on launch). */
-export interface DownloadPrefs {
-  image: boolean
-  video: boolean
-  file: boolean
-  /** Skip posts already fully downloaded (dedup). */
-  skipDup: boolean
-  /** Publish-date period (absent in prefs saved before it existed = all). */
-  period?: PeriodPref
-}
+/** Cross-service download-form selections, kept on the PC (shared with the
+ *  phone app). */
+export type { DownloadPrefs }
 
 /** A live download run, driven by real main-process events. */
 export interface DownloadState {

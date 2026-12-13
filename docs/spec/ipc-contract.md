@@ -43,6 +43,10 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `favorites:list` | — | `string[]` | お気に入りの投稿キー（`serviceId/creatorId/postId`）。PC の `favorites.json` に保存し、スマホと共有 |
 | `favorites:set` | `key, on` | `string[]` | お気に入りの追加（`on`）・解除。結果の一覧を返し、`favorites:changed` を出す |
 | `favorites:import` | `keys` | `string[]` | まとめて追加（デスクトップが以前 localStorage に持っていたお気に入りの移行用。起動時に 1 回） |
+| `downloadPrefs:get` | — | `DownloadPrefsState` | ダウンロード画面の選択（種類・取得済みを飛ばす・期間・サービスごとのチェックしたクリエイター）。PC の `download-prefs.json` に保存し、スマホと共有 |
+| `downloadPrefs:set` | `patch` | `DownloadPrefsState` | 種類・取得済みを飛ばす・期間の一部を変える。結果を返し、`downloadPrefs:changed` を出す |
+| `downloadPrefs:setCreators` | `serviceId, creatorIds` | `DownloadPrefsState` | そのサービスでチェックするクリエイターをこの一覧にする。結果を返し、`downloadPrefs:changed` を出す |
+| `downloadPrefs:import` | `prefs, creatorSel` | `DownloadPrefsState` | デスクトップが以前 localStorage（`fc_dl_prefs` / `fc_creator_sel`）に持っていた選択の移行用。PC にまだ保存が無いときだけ取り込む（起動時に 1 回） |
 | `viewer:openPath` | `path` | `void` | OS ファイラで開く |
 | `archive:extract` | `dirPath, fileName, password?` | `ExtractResult` | zip を解凍 |
 | `archive:hasZipPassword` | `dirPath` | `boolean` | 投稿のパスワードを記憶済みか |
@@ -87,6 +91,7 @@ main↔renderer の通信は `src/shared/ipc.ts` の型で一元管理する。�
 | `services:authChanged` | `{ serviceId, loggedIn }` | 認証状態変化 |
 | `creators:progress` | `{ serviceId, done, total }` | クリエイター一覧の取得進捗 |
 | `favorites:changed` | `string[]` | お気に入りが変わった（スマホからの変更もウィンドウにすぐ反映する） |
+| `downloadPrefs:changed` | `DownloadPrefsState` | ダウンロード画面の選択が変わった（スマホからの変更もウィンドウにすぐ反映する） |
 | `remote:status` | `RemoteStatus` | リモート API と Tailscale 端末の状態が変わった（設定画面の表示更新） |
 
 renderer では `window.api.on(event, listener)` で購読し、戻り値の関数で解除する。

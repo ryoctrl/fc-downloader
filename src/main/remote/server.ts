@@ -46,6 +46,9 @@ export interface RemoteServerDeps {
    *  approved the app's Tailscale device). */
   isAllowedLogin(login: string): boolean
   version: string
+  /** What this PC offers beyond the first API (`ping` lists them, so the
+   *  phone uses a feature only when its PC has it). */
+  features: readonly string[]
 }
 
 const MAX_BODY_BYTES = 256 * 1024
@@ -242,7 +245,12 @@ async function handleApi(
       return
     }
     if (route === 'ping')
-      sendJson(res, 200, { app: 'fc-downloader', version: deps.version, device: device.name })
+      sendJson(res, 200, {
+        app: 'fc-downloader',
+        version: deps.version,
+        device: device.name,
+        features: deps.features
+      })
     else sendJson(res, 200, deps.snapshot())
     return
   }
