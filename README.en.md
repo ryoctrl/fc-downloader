@@ -165,6 +165,7 @@ The copyright notices and licenses of the third-party software in the distribute
 ---
 
 <sub>
+fc-downloader for Windows / macOS: <a href="docs/code-signing-policy.md">Code signing policy</a> · <a href="https://ryoctrl.github.io/fc-downloader/desktop/privacy.html#en">Privacy Policy</a><br>
 fc-downloader for iPhone: <a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">Support</a> · <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">Privacy Policy</a><br>
 To build from source or contribute, see <a href="CONTRIBUTING.en.md">CONTRIBUTING.en.md</a>. To report a vulnerability, see <a href="SECURITY.md">SECURITY.md</a>.<br>
 Apple, the Apple logo and iPhone are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.

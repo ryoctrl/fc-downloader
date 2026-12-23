@@ -162,6 +162,7 @@ iPhone 版通过 Tailscale 连接电脑上运行的 fc-downloader 使用。请�
 ---
 
 <sub>
+电脑版：<a href="docs/code-signing-policy.md">代码签名政策（Code signing policy）</a> · <a href="https://ryoctrl.github.io/fc-downloader/desktop/privacy.html#en">隐私政策（英文）</a><br>
 iPhone 版：<a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">支持</a> · <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">隐私政策</a><br>
 从源码构建或参与开发请阅读<a href="CONTRIBUTING.zh-CN.md">中文贡献指南</a>；报告安全漏洞请阅读 <a href="SECURITY.md">SECURITY.md</a>。<br>
 Apple、Apple 标志和 iPhone 是 Apple Inc. 在美国和其他国家和地区注册的商标。App Store 是 Apple Inc. 在美国和其他国家和地区注册的服务商标。

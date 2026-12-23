@@ -35,3 +35,5 @@ Windows 版にはコード署名がないため、初回起動時に OS の警�
 
 > 個人利用・私的バックアップ目的のツールです。各サイトの利用規約を遵守し、
 > ダウンロードしたコンテンツの再配布は行わないでください。
+
+[Code signing policy / コード署名ポリシー](https://github.com/ryoctrl/fc-downloader/blob/main/docs/code-signing-policy.md) ・ [Privacy Policy / プライバシーポリシー](https://ryoctrl.github.io/fc-downloader/desktop/privacy.html)
