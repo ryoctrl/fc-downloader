@@ -62,7 +62,8 @@
   - `Host` ヘッダーを検査し、想定外の名前（DNS の名前を差し替えて別サイトから 127.0.0.1 を狙う攻撃）を拒否する。
   - HTTPS 証明書を取ると、端末名（「fc-downloader」）と tailnet 名が公開の証明書記録
     （Certificate Transparency）に載る。端末名は個人を特定しない固定の名前にしている。
-  - 補助プログラムも署名なしの実行ファイルとして配布される（下の「コード署名なし」を参照）。
+  - 補助プログラムは、macOS 版ではアプリと一緒に署名・公証される。Windows 版では署名なしの実行ファイルとして
+    配布される（下の「Windows 版のコード署名なし」を参照）。
 - **Renderer 隔離**: `contextIsolation: true` / `nodeIntegration: false`。
   renderer は Node / Electron API へ直接触れず、`window.api`（型付き IPC・許可制）経由でのみ
   特権操作を行う。
@@ -91,9 +92,10 @@
 - ダウンロードファイルの拡張子/MIME 検証。
 - 保存先のディスク容量チェックと書き込み権限確認。
 
-## リスク事項: コード署名なし（配布時の課題・後日対応）
+## リスク事項: Windows 版のコード署名なし（配布時の課題・後日対応）
 
-現状の配布ビルド（`npm run dist`）は **未署名**。影響と対応方針を残す。
+macOS 版は Developer ID で署名し、公証を受けて配布する（[macos-signing.md](macos-signing.md)）。
+Windows 版の配布ビルドは **未署名**。影響と対応方針を残す。
 
 - **影響**: Windows の **Smart App Control (SAC)** が有効な環境では未署名 exe の実行が**ブロック**される
   （SmartScreen も初回警告）。開発機での動作確認は `npm run dev`（評判のある electron.exe 経由で SAC を通る）か、
@@ -104,6 +106,6 @@
   - **署名しても SAC を即通過できるとは限らない**（Microsoft の評判グラフに載るまで時間がかかる。EV が有利）。
 - **現実的な選択肢**: 個人配布なら **Certum 個人/OSS 証明書**（HW トークン、個人取得可・安め）、
   OSS なら **SignPath（無料）/ Azure Trusted Signing**（安価だが利用資格に制限）。
-- **方針**: 本アプリは個人利用・私的バックアップ目的のため**当面は署名しない**。配布要件が出たら
+- **方針**: 本アプリは個人利用・私的バックアップ目的のため、Windows 版は**当面は署名しない**。配布要件が出たら
   証明書の用意 →（容易な）electron-builder の署名設定追加、の順で対応する。`electron-builder.yml` の
   `win.signtoolOptions`/`win.certificateFile` 等で組み込める。

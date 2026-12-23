@@ -29,8 +29,9 @@
     "gen:icons": "node scripts/gen-icons.mjs",
     "build:sidecar": "node scripts/build-sidecar.mjs",
     "notices": "node scripts/third-party-notices.mjs",
-    "pack": "npm run build && npm run build:sidecar && npm run notices && electron-builder --dir",
-    "dist": "npm run build && npm run build:sidecar && npm run notices && electron-builder --publish never"
+    "dist:prepare": "npm run build && npm run build:sidecar && npm run notices",
+    "pack": "npm run dist:prepare && electron-builder --dir",
+    "dist": "npm run dist:prepare && electron-builder --publish never"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",

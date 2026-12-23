@@ -7,8 +7,12 @@ name: Release
 # Windows runner has no Smart App Control, so electron-builder's makensis isn't
 # blocked (local builds on a SAC-enforced machine fail with `spawn UNKNOWN`).
 #
-# Builds are UNSIGNED (no signing cert). The release stays a draft so the
-# artifacts can be smoke-tested before publishing.
+# The macOS build is signed with a Developer ID certificate and notarized by
+# Apple; the job fails if the secrets for that are missing, so an unsigned .dmg
+# can't be released by accident. Secrets and how to make them:
+# docs/spec/macos-signing.md. The Windows build is UNSIGNED (no certificate).
+# The release stays a draft so the artifacts can be smoke-tested before
+# publishing.
 #
 # Distribution (Windows):
 #  - The NSIS INSTALLER (.exe) ships as a bare .exe for a one-click download.
@@ -18,7 +22,7 @@ name: Release
 #  - The PORTABLE build ships INSIDE a .zip: it IS the app exe and runs directly
 #    every time, so a bare download's MotW would trip SmartScreen on each launch.
 #    Extracting from a once-unblocked .zip avoids that.
-# The macOS .dmg ships as-is.
+# The macOS .dmg ships as-is (the app inside carries the notarization ticket).
 
 on:
   push:
@@ -68,12 +72,52 @@ jobs:
           go-version-file: sidecar/tsnet/go.mod
           cache-dependency-path: sidecar/tsnet/go.sum
 
-      - name: Build distributables (unsigned)
-        run: npm run dist
+      # Everything up to packaging runs without the signing secrets.
+      - name: Build app, sidecar and notices
+        run: npm run dist:prepare
+
+      - name: Package Windows distributables (unsigned)
+        if: runner.os == 'Windows'
+        run: npx electron-builder --publish never
+
+      # electron-builder imports the certificate into a temporary keychain, signs
+      # the app (and the sidecar inside it), then submits it to Apple and staples
+      # the ticket before making the .dmg. The secrets exist only in this step.
+      - name: Package macOS distributables (signed + notarized)
+        if: runner.os == 'macOS'
+        shell: bash
         env:
-          # No signing certificate available — build unsigned, don't probe the
-          # keychain (would hang/fail on the macOS runner).
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          missing=''
+          [ -n "$CSC_LINK" ] || missing="$missing MAC_CSC_LINK"
+          [ -n "$CSC_KEY_PASSWORD" ] || missing="$missing MAC_CSC_KEY_PASSWORD"
+          [ -n "$APPLE_API_KEY_P8" ] || missing="$missing APPLE_API_KEY_P8"
+          [ -n "$APPLE_API_KEY_ID" ] || missing="$missing APPLE_API_KEY_ID"
+          [ -n "$APPLE_API_ISSUER" ] || missing="$missing APPLE_API_ISSUER"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repo secrets for macOS signing:$missing. See docs/spec/macos-signing.md."
+            exit 1
+          fi
+          # notarytool takes the API key as a file path.
+          export APPLE_API_KEY="$RUNNER_TEMP/notary-key.p8"
+          trap 'rm -f "$APPLE_API_KEY"' EXIT
+          # The umask stays in the subshell: it must not reach the packaged files.
+          (umask 077 && printf '%s\n' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY")
+          unset APPLE_API_KEY_P8
+          npx electron-builder --publish never -c.forceCodeSigning=true
+
+      - name: Verify the macOS signature and notarization
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for dmg in release/*.dmg; do
+            scripts/verify-mac-release.sh "$dmg"
+          done
 
       # Windows: ship the NSIS installer as a bare .exe (one-click download);
       # zip the portable build so a direct download's Mark-of-the-Web doesn't
@@ -97,7 +141,7 @@ jobs:
           }
           Get-ChildItem dist-out
 
-      # macOS: the .dmg ships as-is (Gatekeeper is handled at first launch).
+      # macOS: the .dmg ships as-is.
       - name: Collect macOS artifacts
         if: runner.os == 'macOS'
         shell: bash

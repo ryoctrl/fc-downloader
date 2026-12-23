@@ -14,12 +14,12 @@
 ### macOS
 - **`fc-downloader-*-universal.dmg`** — Intel / Apple Silicon 両対応のユニバーサルバイナリ。
   マウントして `fc-downloader.app` を「アプリケーション」へドラッグ。
+  Apple の Developer ID で署名し、公証を受けています。初回起動時の確認では「開く」を選んでください。
 
-## ⚠️ 起動時の警告（未署名ビルド）
+## ⚠️ Windows 版の起動時の警告（未署名ビルド）
 
-コード署名がないため、初回起動時に OS の警告が出ます。
+Windows 版にはコード署名がないため、初回起動時に OS の警告が出ます。
 
-**Windows**
 - **インストーラ版（.exe）**: 実行時に **SmartScreen**（「Windows によって PC が保護されました」）が
   出ることがあります。「詳細情報」→「実行」でインストールを進められます。インストール後の本体は
   Mark of the Web を持たないため、以降は警告なしで起動します。
@@ -29,16 +29,6 @@
 - **Smart App Control (SAC)**（Windows 11 の一部環境で有効）
   → 署名/評判をカーネルで評価するため、直 exe でも zip でも回避できません。
   SAC を無効化するか署名済みビルドが必要です。
-
-**macOS**（Gatekeeper）
-- 「壊れているため開けません」等が出る場合、ターミナルで検疫属性を除去します：
-  ```sh
-  xattr -dr com.apple.quarantine "/Applications/fc-downloader.app"
-  ```
-- Apple Silicon でなお起動しない場合はアドホック署名を付与：
-  ```sh
-  codesign --force --deep --sign - "/Applications/fc-downloader.app"
-  ```
 
 詳細は [README](https://github.com/ryoctrl/fc-downloader#インストール) と
 [security-and-legal.md](https://github.com/ryoctrl/fc-downloader/blob/main/docs/spec/security-and-legal.md) を参照。
