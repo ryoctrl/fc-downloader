@@ -163,6 +163,7 @@ Fantia・pixiv FANBOX・Patreon では、通常のブラウザでログインし
 ---
 
 <sub>
+PC 版: <a href="docs/code-signing-policy.md#日本語">コード署名ポリシー（Code signing policy）</a> ・ <a href="https://ryoctrl.github.io/fc-downloader/desktop/privacy.html">プライバシーポリシー</a><br>
 iPhone 版: <a href="https://ryoctrl.github.io/fc-downloader/ios/support.html">サポート</a> ・ <a href="https://ryoctrl.github.io/fc-downloader/ios/privacy.html">プライバシーポリシー</a><br>
 開発への参加方法は <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>、脆弱性の報告方法は <a href="SECURITY.md">SECURITY.md</a> にあります。<br>
 Apple、Apple のロゴ、iPhone は、米国およびその他の国で登録された Apple Inc. の商標です。App Store は、米国およびその他の国で登録された Apple Inc. のサービスマークです。

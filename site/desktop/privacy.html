@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>プライバシーポリシー / Privacy Policy — fc-downloader for Windows / macOS</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="../icon.png" alt="">
+    <h1>fc-downloader for Windows / macOS<br><span class="muted">プライバシーポリシー / Privacy Policy</span></h1>
+  </header>
+  <p class="lang"><a href="#ja">日本語</a><a href="#en">English</a></p>
+
+  <section id="ja">
+    <h2>プライバシーポリシー</h2>
+    <p class="muted">最終更新日: 2026 年 12 月 23 日</p>
+    <p>PC アプリ「<a href="https://github.com/ryoctrl/fc-downloader">fc-downloader</a>」（以下「本アプリ」）の Windows 版と macOS 版を対象とします。</p>
+
+    <h3>開発者が集める情報</h3>
+    <p>ありません。本アプリは、利用者の情報を開発者に送りません。広告、行動の追跡、利用状況の解析は行いません。</p>
+
+    <h3>本アプリの通信</h3>
+    <ul>
+      <li>対応サイト（Fantia、pixiv FANBOX、Patreon、ci-en）: 利用者がアプリの中でログインし、支援中の投稿を取得するために、各サイトとそのファイルの配信元に接続します。ログインに外部のアカウントを使うときは、そのサービスにも接続します。これらの通信には各サービスのプライバシーポリシーが適用されます。</li>
+      <li>GitHub: 起動時に、新しいバージョンがあるかを GitHub の API で確認します。利用者を識別する情報は付けませんが、通信の性質上、IP アドレスは GitHub に伝わります。GitHub の<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">プライバシーに関する声明</a>が適用されます。</li>
+      <li>Tailscale: スマホからの接続を利用者が有効にしたときだけ使います（初期設定では無効）。同梱の補助プログラムが Tailscale に接続し、接続に関する記録を Tailscale に送ります。HTTPS の証明書を取得すると、端末名（fc-downloader）と利用者の tailnet 名が、公開の証明書の記録（Certificate Transparency）に載ります。<a href="https://tailscale.com/privacy-policy">Tailscale のプライバシーポリシー</a>が適用されます。</li>
+      <li>Google（Windows 版のみ）: 本アプリが使っている Electron が、スペルチェックの辞書を Google の配信サーバーから取得することがあります。入力した文字は送りません。</li>
+    </ul>
+
+    <h3>PC に保存する情報</h3>
+    <ul>
+      <li>ダウンロードした投稿とファイル（利用者が選んだフォルダ）</li>
+      <li>各サイトのログイン情報（Cookie）。サイトごとに分けて保存し、そのサイトとの通信にだけ使います</li>
+      <li>アプリの設定、ダウンロードの記録、お気に入り</li>
+    </ul>
+    <p>これらは利用者の PC の中にだけ保存します。スマホからの接続を有効にすると、登録したスマホから、保存した投稿の閲覧とダウンロードの操作ができます。</p>
+
+    <h3>お問い合わせ</h3>
+    <p><a href="https://github.com/ryoctrl/fc-downloader/issues">GitHub の Issues</a> に書いてください。公開の場所なので、個人の情報は書かないでください。</p>
+  </section>
+
+  <section id="en">
+    <h2>Privacy Policy</h2>
+    <p class="muted">Last updated: December 23, 2026</p>
+    <p>This policy covers the Windows and macOS versions of
+      <a href="https://github.com/ryoctrl/fc-downloader">fc-downloader</a> (the "App").</p>
+
+    <h3>Information we collect</h3>
+    <p>None. The App sends no information about you to the developer. It shows no ads and does no tracking or analytics.</p>
+
+    <h3>What the App communicates with</h3>
+    <ul>
+      <li>Supported sites (Fantia, pixiv FANBOX, Patreon, ci-en): the App connects to these sites, and to the servers that
+        deliver their files, so you can sign in inside the App and fetch the posts you support. If you sign in with an
+        external account, it also connects to that service. Each service's own privacy policy applies.</li>
+      <li>GitHub: on startup the App asks the GitHub API whether a newer version exists. The request carries nothing that
+        identifies you, but GitHub sees your IP address, as with any connection. GitHub's
+        <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">General Privacy Statement</a>
+        applies.</li>
+      <li>Tailscale: used only if you turn on access from your phone (off by default). The bundled helper connects to
+        Tailscale and sends it logs about the connection. Getting an HTTPS certificate puts the device name (fc-downloader)
+        and your tailnet name in the public Certificate Transparency logs.
+        <a href="https://tailscale.com/privacy-policy">Tailscale's Privacy Policy</a> applies.</li>
+      <li>Google (Windows only): Electron, which the App is built on, may download spell-check dictionaries from Google's
+        servers. The text you type is not sent.</li>
+    </ul>
+
+    <h3>Information stored on your computer</h3>
+    <ul>
+      <li>Downloaded posts and files (in the folder you choose)</li>
+      <li>Each site's sign-in cookies, kept separately per site and used only to communicate with that site</li>
+      <li>The App's settings, download records and favorites</li>
+    </ul>
+    <p>All of this is stored only on your computer. If you turn on access from your phone, the phones you register can
+      browse the saved posts and control downloads.</p>
+
+    <h3>Contact</h3>
+    <p>Use <a href="https://github.com/ryoctrl/fc-downloader/issues">GitHub Issues</a>. It is public, so please don't include personal information.</p>
+  </section>
+</main>
+</body>
+</html>

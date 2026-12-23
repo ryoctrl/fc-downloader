@@ -28,6 +28,9 @@ README と CONTRIBUTING は日本語（原文）・英語・简体中文の 3 �
 （`README.md` / `README.en.md` / `README.zh-CN.md`、`CONTRIBUTING` も同じ）。内容を変えるときは 3 つとも直す。
 `docs/` 以下の設計文書は日本語のみ。
 
+- [code-signing-policy.md](code-signing-policy.md) — Windows 版のコード署名ポリシー（英語・日本語。SignPath Foundation の申請条件）
+- [../site/desktop/privacy.html](../site/desktop/privacy.html) — PC 版のプライバシーポリシー（日本語・英語）。通信先を増やしたら直す
+
 ## 依存パッケージ
 
 - [dependencies.md](dependencies.md) — ツールチェーンのバージョン表・互換性の制約・更新履歴
