@@ -13,6 +13,7 @@
 - [ui-design.md](spec/ui-design.md) — 画面構成・表示言語
 - [security-and-legal.md](spec/security-and-legal.md) — セキュリティと利用前提
 - [remote-api.md](spec/remote-api.md) — スマホアプリ向けのリモート API（Tailscale 経由）
+- [macos-signing.md](spec/macos-signing.md) — macOS 版の署名と公証（証明書・secrets の準備）
 
 ## 意思決定記録 (adr/)
 

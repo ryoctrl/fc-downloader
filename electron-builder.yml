@@ -53,6 +53,11 @@ mac:
     # Universal binary (x64 + arm64) so one .dmg runs on Intel and Apple Silicon.
     - target: dmg
       arch: universal
+  # Signing + notarization need no settings here: electron-builder signs with the
+  # Developer ID certificate it finds (CSC_LINK or the login keychain), and
+  # notarizes when the APPLE_API_* variables are set. The sidecar in
+  # resources/tsnet/ is signed along with the app. See docs/spec/macos-signing.md.
+  hardenedRuntime: true # required for notarization
   artifactName: ${productName}-${version}-${arch}.${ext}
 
 nsis:
@@ -63,10 +68,9 @@ nsis:
 portable:
   artifactName: ${productName}-${version}-portable.${ext}
 
-# NOTE: builds are unsigned.
-#  - Windows: SmartScreen warns on first run ("More info" -> "Run anyway"); Smart
-#    App Control (if enforced) blocks them (turn it off or sign).
-#  - macOS: Gatekeeper blocks unsigned apps. After copying to /Applications run
-#    `xattr -dr com.apple.quarantine "/Applications/fc-downloader.app"` (Apple
-#    Silicon may also need `codesign --force --deep -s - <app>`).
-# Code signing is a future task (see docs/spec/security-and-legal.md).
+# NOTE: signing.
+#  - macOS: release.yml signs and notarizes the .dmg. A local `npm run dist`
+#    without a Developer ID certificate makes a build for testing on this Mac only.
+#  - Windows: unsigned. SmartScreen warns on first run ("More info" -> "Run
+#    anyway"); Smart App Control (if enforced) blocks it (turn it off or sign).
+#    See docs/spec/security-and-legal.md.

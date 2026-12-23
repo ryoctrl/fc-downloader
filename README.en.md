@@ -60,12 +60,12 @@ To use it without installing, take the portable build (`fc-downloader-x.x.x-port
 1. Right-click the zip, open “Properties”, check “Unblock” and click OK.
 2. Extract the zip and run the `.exe` inside.
 
-The warning doesn’t mean a virus was found. It appears because the builds aren’t code-signed. Only use files downloaded from this repository’s releases page.
+The warning doesn’t mean a virus was found. It appears because the Windows builds aren’t code-signed. Only use files downloaded from this repository’s releases page.
 
 ### macOS
 
 1. Open `fc-downloader-x.x.x-universal.dmg` and drag `fc-downloader` into the Applications folder.
-2. If macOS says it can’t be opened, right-click `fc-downloader` and choose “Open”.
+2. The first time you start it, macOS asks whether to open an app downloaded from the internet. Choose “Open”.
 
 When a new version is out, the app tells you at the top of the window on startup. Download the new file from the releases page yourself.
 

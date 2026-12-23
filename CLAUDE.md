@@ -105,7 +105,7 @@ npm run build      # typecheck + electron-vite build
 npm run build:sidecar  # build the Go Tailscale sidecar (needs Go) — dist runs it
 npm run notices    # out/THIRD_PARTY_NOTICES.txt (third-party licenses; after build +
                    # build:sidecar) — dist runs it, shipped and opened from Settings > About
-npm run dist       # package installers via electron-builder
+npm run dist       # package installers via electron-builder (dist:prepare = the build half)
 ```
 
 > No native modules: the metadata store is pure JS (JSON-backed), so `npm
@@ -188,4 +188,6 @@ so without the key all logins leak into one partition.
 
 Remaining: verify Patreon posts/media against an account with an active pledge;
 minor polish (range-resume, filename collision, download history). External
-blockers: code signing (Smart App Control). See [docs/roadmap.md](docs/roadmap.md).
+blockers: Windows code signing (Smart App Control). The macOS build is signed
+with a Developer ID and notarized by `release.yml`, which fails without the
+signing secrets — [docs/spec/macos-signing.md](docs/spec/macos-signing.md). See [docs/roadmap.md](docs/roadmap.md).

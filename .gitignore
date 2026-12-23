@@ -20,6 +20,12 @@ Thumbs.db
 .env
 .env.local
 
+# Signing material (docs/spec/macos-signing.md) — lives in GitHub secrets only
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+
 # Editor
 .vscode/*
 !.vscode/extensions.json
