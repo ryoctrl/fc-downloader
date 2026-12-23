@@ -122,8 +122,7 @@ Claude Design ハンドオフ（`docs/design-handoff/`）を React+TS へ移植�
   `build/icon.{png,ico}` 生成。electron-builder `win.icon` に設定。`npm run gen:icons` で再生成）
 - [~] 自動更新: 新バージョンの**通知のみ**実装（GitHub の最新リリースと比較。PR #70）。
   自動ダウンロード・自動適用はコード署名が前提のため未着手
-- [~] macOS 版の署名と公証: リリースの workflow は対応済み。証明書と secrets の登録、署名したビルドの確認が残り
-  （[spec/macos-signing.md](spec/macos-signing.md)）
+- [x] macOS 版の署名と公証（Developer ID。[spec/macos-signing.md](spec/macos-signing.md)。PR #271）
 - [ ] Windows 版のコード署名（**外部依存**: 要 OV/EV 証明書。Smart App Control 対応に必須）
 
 ## M7. リリース後の機能追加（v1.0.x）
