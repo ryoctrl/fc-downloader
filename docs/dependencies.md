@@ -39,6 +39,22 @@ peer dependency（同居する vite のバージョンを指定する依存）�
   上げ方: `npm uninstall` で 4 つを外してから `npm install -D` で同時に入れ直す
   （そのまま `npm install` すると、古い lock の vite 5 に引っ張られて解決できない）。
 
+## バージョンの上書き（overrides）
+
+`package.json` の `overrides` は、electron-builder が使う間接依存を、脆弱性を直したバージョンに上げるためのもの。
+electron-builder 26.18.0 は古いメジャーバージョンを指定しているので、electron-builder を更新するだけでは直らない。
+
+| 上書き | 使う側と、その指定 | 外してよい条件 |
+|---|---|---|
+| `tar` → 8.0.2 以上 | app-builder-lib 26.18（`^7.5.7`）、node-gyp 12（`^7.5.4`） | どちらも tar 8 を指定するバージョンになったとき |
+| `minimatch@9` → 11.0.8 以上 | @electron/universal 2（`^9.0.3`） | minimatch 11.0.8 以上を使うか、使わなくなったとき |
+| `minimatch@10` → 11.0.8 以上 | app-builder-lib 26.18（`^10.2.5`） | minimatch 11.0.8 以上を指定したとき |
+
+- minimatch 3 と 5 は警告の対象外なので上書きしない。minimatch 3 は関数を直接 export し、
+  `@electron/asar` 3 はその関数を呼ぶ。11 は関数を直接 export しないので、置き換えると呼び出しに失敗する。
+- 上書きを変えたら `npm run pack` を実行する。tar と minimatch はパッケージの作成でだけ使うので、
+  `npm test` では壊れたことに気づけない。
+
 ## 移行時の注意
 
 - **electron 42 以降は、インストール時に本体をダウンロードしない。** 初回の `require('electron')`
@@ -61,3 +77,4 @@ peer dependency（同居する vite のバージョンを指定する依存）�
 | 2026-10-30 | [#212](https://github.com/ryoctrl/fc-downloader/pull/212) | electron-builder 25.1.8 → 26.18.0 | セキュリティ修正（同梱の app-builder-lib・builder-util-runtime・@xmldom/xmldom・ip-address など）。Dependabot の PR は無し |
 | 2026-10-30 | 本 PR | brace-expansion 1.1.15 → 1.1.21・5.0.6 → 5.0.12、js-yaml 4.2.0 → 4.3.2（いずれも間接依存。lock のみ） | セキュリティ修正。`npm audit fix` で `npm audit` が 0 件になる |
 | 2026-11-30 | 本 PR | Go 1.27（`sidecar/tsnet`）と tailscale.com 1.106.1 を追加 | スマホから使うため、アプリ自身を Tailscale の端末にする補助プログラムを同梱（ADR 0004） |
+| 2026-12-25 | 本 PR | tar 7.5.22 → 8.1.10、minimatch 9.0.9・10.2.5 → 11.0.19（`overrides`）、@typescript-eslint 8.60.1 → 8.76.0 | セキュリティ修正（Dependabot の警告 21 件）。Dependabot の PR は無し |
